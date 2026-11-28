@@ -674,6 +674,22 @@
   .gl-state.on.s2 { background: var(--good); border-color: var(--good); }
   .gl-state.on.s3 { background: var(--bad); border-color: var(--bad); }
   .gl-del { flex: none; color: var(--muted); }
+  /* 目標のつながり(10年後 → 5年後 → 1年 → 今月 → 今週) */
+  .gl-tree { font-size: 0.9rem; line-height: 1.5; }
+  .gl-tree .tr { display: flex; gap: 6px; padding: 2px 0; }
+  .gl-tree .tr-k { flex: none; min-width: 4.2em; font-weight: 700; color: var(--accent); }
+  .gl-tree .tr-v { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .gl-tree .tr-empty { color: var(--muted); }
+  .gl-tree .tr-prog { font-size: 0.8rem; color: var(--muted); }
+  .gl-for { width: 100%; margin: 0 0 6px; padding: 6px 8px; font: inherit; font-size: 0.85rem; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: inherit; }
+  .gl-yrow { border-top: 1px solid var(--border); padding: 8px 0 2px; }
+  .gl-yrow .gl-yname { font-weight: 700; }
+  .gl-yrow .gl-yprog { font-size: 0.8rem; color: var(--muted); margin: 2px 0 4px; }
+  .gl-roll { margin: 0 0 10px; font-size: 0.88rem; }
+  .gl-roll .gl-rg { border-top: 1px solid var(--border); padding: 6px 0; }
+  .gl-roll .gl-rg:first-child { border-top: none; }
+  .gl-roll .gl-rh { font-weight: 700; }
+  .gl-roll .gl-ri { padding-left: 1em; }
   /* 分析タブ */
   .an-word {
     display: flex;
@@ -731,10 +747,10 @@
   <div class="card being-card">
     <div id="beingView" class="being-row">
       <div style="flex:1;">
-        <div class="being-label">ありたい姿</div>
+        <div class="being-label">人生のあり方</div>
         <div id="beingText"></div>
       </div>
-      <button class="small-btn" id="beingEditBtn" aria-label="ありたい姿を書く">✏️</button>
+      <button class="small-btn" id="beingEditBtn" aria-label="人生のあり方を書く">✏️</button>
     </div>
     <div class="policy">
       <div class="being-label">今日の行動方針(規格外さん)</div>
@@ -755,7 +771,7 @@
 
   <!-- 目標の鎖: ありたい姿 → 年 → 月 → 週 → 今日。開いているタブが決める所を色で示す(中身は goal.js) -->
   <div class="chain" id="goalChain">
-    <div class="chain-lead">ありたい姿から順に、上の目標が下の目標を決める</div>
+    <div class="chain-lead">上の目標が下の目標を決める</div>
     <div class="chain-row">
       <button type="button" class="chain-node" data-for="goal" data-go="year"><span class="chain-k">年</span><span class="chain-v" id="chainYear">…</span></button>
       <button type="button" class="chain-node" data-for="goal" data-go="month"><span class="chain-k">月</span><span class="chain-v" id="chainMonth">…</span></button>
@@ -767,12 +783,12 @@
 
   <!-- ① 日記タブ(考える順: 答え合わせ → 書く → 今日の自分 → 明日へ → 読み返す) -->
   <section class="tab-panel steps" id="tab-diary">
-    <p class="tab-guide">このタブは:昨日を確かめて、今日を書き、明日へつなぐ</p>
+    <p class="tab-guide">昨日の答え合わせ → 今日を書く → 明日へ</p>
 
     <!-- 前の日の「試すこと」と、今週試すことのチェック(あるときだけ出す。ないときは番号も飛ばす) -->
     <div class="card" id="trialCheckCard" style="display:none;">
       <div class="step-head">答え合わせ</div>
-      <label class="field-label">試すことはできた？(押したものだけ、この日記と一緒に残ります)</label>
+      <label class="field-label">試すことはできた？</label>
       <div id="trialCheckList"></div>
     </div>
 
@@ -794,7 +810,7 @@
     <div class="card">
       <span class="cat-label" id="hintCat"></span>
       <p class="question-text" id="hintText"></p>
-      <textarea id="hintAnswer" placeholder="答えは書かなくてもよい(書くと本文と一緒に残ります)" style="min-height:70px;"></textarea>
+      <textarea id="hintAnswer" placeholder="書かなくてもよい" style="min-height:70px;"></textarea>
       <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
         <button class="reroll" id="hintNextBtn">🔄 別の質問</button>
         <button class="reroll" id="browseQuestionsBtn">📋 一覧から選ぶ</button>
@@ -830,9 +846,8 @@
     <div class="card">
       <div class="step-head">明日へ</div>
       <div class="goal-link" id="linkDiary"></div>
-      <label class="field-label">試すこと(1行。人に試して、結果を次の日記に書く)</label>
+      <label class="field-label">明日試すこと(1行)</label>
       <input type="text" id="trialInput" placeholder="例: 話を最後まで聞いてから答える" style="margin-bottom:0;">
-      <p class="hint" style="margin:10px 0 0;">保存すると、天気・気温・月齢も一緒に残ります</p>
     </div>
 
     <button class="save-btn" id="saveBtn">保存</button>
@@ -847,9 +862,9 @@
     </div>
 
     <div class="card">
-      <label class="field-label">過去の日記を検索(タイトルも本文も)</label>
+      <label class="field-label">過去の日記を検索</label>
       <div class="search-row">
-        <input type="search" id="searchInput" placeholder="言葉を入れる(空白で区切ると両方を含む日)">
+        <input type="search" id="searchInput" placeholder="言葉(空白で区切ると両方)">
         <button class="reroll" id="searchBtn">検索</button>
       </div>
       <div id="searchResults"></div>
@@ -860,7 +875,7 @@
 
   <!-- ② 振り返りタブ(週1回。考える順: 答え合わせ → 深める → 比べる → 見つける → 次へ → 読む) -->
   <section class="tab-panel steps" id="tab-review">
-    <p class="tab-guide">このタブは:1週間の日記から学びを取り出し、次の週で試すことを決める</p>
+    <p class="tab-guide">週の学び → 次の週で試すこと</p>
 
     <div class="card">
       <div class="seg">
@@ -880,25 +895,25 @@
 
     <div class="card">
       <div class="step-head">深める</div>
-      <label class="field-label">この週の日記から、出来事を1つ選ぶ</label>
+      <label class="field-label">出来事を1つ選ぶ</label>
       <div id="rvDays"></div>
-      <input type="text" id="rvEvent" placeholder="選んだ出来事(押すと入ります。手で書いてもよい)" style="margin:10px 0 0;">
-      <label class="field-label rv-sub">具体的な経験・出来事</label>
+      <input type="text" id="rvEvent" placeholder="選んだ出来事(手で書いてもよい)" style="margin:10px 0 0;">
+      <label class="field-label rv-sub">具体(経験・出来事)</label>
       <textarea id="rvA"></textarea>
-      <label class="field-label rv-sub">そこから抽出した本質・法則</label>
+      <label class="field-label rv-sub">本質・法則</label>
       <textarea id="rvB"></textarea>
-      <label class="field-label rv-sub">他の分野への応用</label>
+      <label class="field-label rv-sub">別の分野に使うと</label>
       <textarea id="rvC"></textarea>
-      <label class="field-label rv-sub">自分への教訓・躾け</label>
+      <label class="field-label rv-sub">自分への教訓</label>
       <textarea id="rvD"></textarea>
     </div>
 
     <div class="card">
       <div class="step-head">比べる</div>
-      <label class="field-label">動けた日・動けなかった日を見比べる</label>
+      <label class="field-label">動けた日 ↔ 動けなかった日</label>
       <div id="rvMarks"></div>
       <div id="rvCompare"></div>
-      <label class="field-label rv-sub">違い(誰に会い、何を読み、どんな予定だったか)</label>
+      <label class="field-label rv-sub">違い(会った人・読んだもの・予定)</label>
       <textarea id="rvDiff"></textarea>
     </div>
 
@@ -910,8 +925,7 @@
         <button class="seg-btn" id="rvWordAllBtn">全期間</button>
       </div>
       <div id="rvWords" class="word-list"></div>
-      <p class="hint" style="margin:8px 0;">言葉を押すと、下の欄に足せます</p>
-      <textarea id="rvRules" placeholder="何度も出る言葉から、自分ルールになりそうなもの"></textarea>
+      <textarea id="rvRules" placeholder="言葉を押すとここに入ります" style="margin-top:8px;"></textarea>
     </div>
 
     <div class="card">
@@ -919,7 +933,6 @@
       <div class="goal-link" id="linkReview"></div>
       <label class="field-label">次の週(<span id="rvNextWeekLabel"></span>)で試すこと</label>
       <input type="text" id="rvNextTrial" placeholder="例: 頼みごとは断りやすい形で伝える" style="margin-bottom:0;">
-      <p class="hint" style="margin:8px 0 0;">次の週は毎日、日記を書くときに「できた/できなかった」をチェックします</p>
     </div>
 
     <button class="save-btn" id="rvSaveBtn">振り返りを保存</button>
@@ -928,14 +941,14 @@
 
     <div class="card">
       <div class="step-head">読む</div>
-      <label class="field-label">Claudeのチェック・過去の振り返り(新しい順)</label>
+      <label class="field-label">Claudeのチェック・過去の振り返り</label>
       <div id="rvFeedback"></div>
     </div>
   </section>
 
-  <!-- ③ 目標タブ(月1回。考える順: 振り返る → 決める → 大きな目標 → 土台) -->
+  <!-- ③ 目標タブ(月1回。考える順: つながり → 振り返る → 決める → 1年 → 5年後・10年後・あり方) -->
   <section class="tab-panel steps" id="tab-goal">
-    <p class="tab-guide">このタブは:月をふり返り、次の月の目標を決める。年の目標とありたい姿はときどき見直す</p>
+    <p class="tab-guide">月の見直し → 次の月を決める(年・5年後・10年後はときどき)</p>
 
     <div class="card">
       <div class="seg" style="margin-bottom:8px;">
@@ -943,19 +956,21 @@
         <button class="seg-btn" id="glThisMonthBtn">今月</button>
         <button class="seg-btn" id="glNextMonthBtn">来月</button>
       </div>
-      <div id="glMonthLabel" class="rv-week" style="margin:0;"></div>
+      <div id="glMonthLabel" class="rv-week" style="margin:0 0 8px;"></div>
+      <div id="glTree" class="gl-tree"></div>
     </div>
 
     <div class="card">
       <div class="step-head">振り返る</div>
-      <label class="field-label">月末のふり返り(できた理由・できなかった理由、次の月へ)</label>
+      <label class="field-label">1年の目標ごとの進み具合</label>
+      <div id="glMonthRollup" class="gl-roll"></div>
+      <label class="field-label rv-sub">できた理由・できなかった理由</label>
       <textarea id="glMonthMemo" style="min-height:70px;"></textarea>
     </div>
 
     <div class="card">
       <div class="step-head">決める</div>
-      <div class="goal-link" id="linkMonth"></div>
-      <label class="field-label">月の目標と進み具合 <span id="glMonthSummary" class="snippet"></span></label>
+      <label class="field-label">月の目標 <span id="glMonthSummary" class="snippet"></span></label>
       <div id="glMonthGoals"></div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button class="reroll" id="glAddGoalBtn">＋ 目標を足す</button>
@@ -964,25 +979,29 @@
     </div>
 
     <div class="card">
-      <div class="step-head">大きな目標</div>
-      <div class="goal-link" id="linkYear"></div>
+      <div class="step-head">1年の目標</div>
       <div class="seg" style="margin-bottom:8px;">
         <button class="seg-btn" id="glThisYearBtn">今年</button>
         <button class="seg-btn" id="glNextYearBtn">来年</button>
       </div>
       <div id="glYearLabel" class="rv-week" style="margin:0 0 8px;"></div>
-      <label class="field-label">年の目標(1行に1つ)</label>
+      <label class="field-label">目標(1行に1つ)</label>
       <textarea id="glYearGoals" placeholder="例: 容器台帳をAccessに移しきる"></textarea>
-      <label class="field-label rv-sub">この年に捨てるもの(得るために捨てる)</label>
+      <div id="glYearRows"></div>
+      <label class="field-label rv-sub">捨てるもの(得るために捨てる)</label>
       <textarea id="glYearDiscard" style="min-height:60px;" placeholder="例: 夜のだらだらスマホ"></textarea>
     </div>
 
     <div class="card">
-      <div class="step-head">土台</div>
-      <label class="field-label">ありたい姿(5年後)</label>
-      <textarea id="glBeing" placeholder="5年後、どこで・誰と・どのように働き、何を大切に暮らしているか"></textarea>
+      <div class="step-head">5年後・10年後・あり方</div>
+      <label class="field-label">5年後の目標(1行に1つ)</label>
+      <textarea id="glGoal5" style="min-height:60px;" placeholder="例: 容器管理を仕組みにして、人に任せられる"></textarea>
+      <label class="field-label rv-sub">10年後の目標</label>
+      <textarea id="glGoal10" style="min-height:60px;" placeholder="例: どこで・誰と・どんな仕事をしているか"></textarea>
+      <label class="field-label rv-sub">人生のあり方(毎日、上に出ます)</label>
+      <textarea id="glBeing" placeholder="何を大切に、どう生きたいか"></textarea>
       <p class="hint" id="glBeingUpdated" style="margin:6px 0 0;"></p>
-      <label class="field-label rv-sub">なぜそうなりたいか(借り物の目標にしないため、3回掘る)</label>
+      <label class="field-label rv-sub">なぜそうなりたいか(3回掘る)</label>
       <input type="text" id="glWhy1" placeholder="なぜ？ 1回目">
       <input type="text" id="glWhy2" placeholder="それはなぜ？ 2回目">
       <input type="text" id="glWhy3" placeholder="さらになぜ？ 3回目" style="margin-bottom:0;">
@@ -995,7 +1014,7 @@
 
   <!-- ④ 分析タブ(いつでも。期間を選ぶ → 言葉 → 比べる) -->
   <section class="tab-panel steps" id="tab-analysis">
-    <p class="tab-guide">このタブは:日記をまとめて見て、考え方の軸と「動ける日の条件」を探す</p>
+    <p class="tab-guide">考え方の軸と「動ける日の条件」を探す</p>
 
     <div class="card">
       <div class="step-head">期間を選ぶ</div>
@@ -1009,7 +1028,7 @@
 
     <div class="card">
       <div class="step-head">言葉</div>
-      <label class="field-label">よく出る言葉(何日に出たか。考え方の軸の候補)</label>
+      <label class="field-label">よく出る言葉(出た日数)</label>
       <div id="anWords"></div>
       <div id="anWordDays"></div>
     </div>
@@ -1108,13 +1127,13 @@
   </div>
 </div>
 
-<script src="questions.js?v=20261129a"></script>
-<script src="jma-weather.js?v=20261129a"></script>
-<script src="app.js?v=20261129a"></script>
-<script src="review.js?v=20261129a"></script>
-<script src="goal.js?v=20261129a"></script>
-<script src="analysis.js?v=20261129a"></script>
-<script src="next.js?v=20261129a"></script>
-<script src="sound.js?v=20261129a"></script>
+<script src="questions.js?v=20261129b"></script>
+<script src="jma-weather.js?v=20261129b"></script>
+<script src="app.js?v=20261129b"></script>
+<script src="review.js?v=20261129b"></script>
+<script src="goal.js?v=20261129b"></script>
+<script src="analysis.js?v=20261129b"></script>
+<script src="next.js?v=20261129b"></script>
+<script src="sound.js?v=20261129b"></script>
 </body>
 </html>

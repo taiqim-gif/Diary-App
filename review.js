@@ -177,7 +177,7 @@ async function openReviewTab(offset) {
   }
   reviewWeek = weekInfo(offset);
   document.getElementById("rvWeekLabel").textContent =
-    `${reviewWeek.key}　${md(dateKey(reviewWeek.start))}〜${md(dateKey(reviewWeek.end))}`;
+    `${md(dateKey(reviewWeek.start))}〜${md(dateKey(reviewWeek.end))}`; // 1行に収める(週番号は出さない)
   document.getElementById("rvPrevWeekBtn").classList.toggle("on", offset === -1);
   document.getElementById("rvThisWeekBtn").classList.toggle("on", offset === 0);
   document.getElementById("rvStatus").textContent = "";

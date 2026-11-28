@@ -60,8 +60,8 @@ function monthSteps(offset) {
     { text: "「分析」タブで、動けた日と動けなかった日の違いを見る", act: ["分析を開く", () => openTabTop("analysis")] },
     { text: "「目標」タブを開く", act: ["目標を開く", () => openGoalAt(0, 0)] },
     { text: "今月の目標の状態(未着手・途中・達成・やめた)を付ける" },
-    { text: "取り組んでいることを「伸ばす/維持/捨てる/今ではない」に分ける(ありたい姿に照らす)" },
-    { text: `${offset > 0 ? "来月" : "今月"}の目標を書く`, act: [offset > 0 ? "来月を開く" : "今月を開く", () => openGoalAt(offset, 0)] },
+    { text: "取り組んでいることを「伸ばす/維持/捨てる/今ではない」に分ける(1年の目標に照らす)" },
+    { text: `${offset > 0 ? "来月" : "今月"}の目標を書き、どの1年の目標のためかを選ぶ`, act: [offset > 0 ? "来月を開く" : "今月を開く", () => openGoalAt(offset, 0)] },
     { text: "「保存」を押す" },
   ];
 }
@@ -69,10 +69,10 @@ function monthSteps(offset) {
 function yearSteps(offset) {
   return [
     { text: "「目標」タブを開く", act: ["目標を開く", () => openGoalAt(0, offset)] },
-    { text: "ありたい姿(5年後)を書き直す。どこで、誰と、どのように働き、何を大切に暮らすか" },
+    { text: "人生のあり方・10年後・5年後の目標を見直す" },
     { text: "「なぜそうなりたいか」を3回掘り下げる(借り物の目標にしないため)" },
     { text: "その年に捨てるものを書く" },
-    { text: "年の目標を書く" },
+    { text: "1年の目標を書き、どの5年後の目標のためかを選ぶ" },
     { text: "「保存」を押す" },
   ];
 }
@@ -193,9 +193,9 @@ async function collectNextTasks() {
     }
     const hasYear = (k) => years[k] && String(years[k].goals || "").trim();
     if (m === 11 && day >= 20 && !hasYear(String(y + 1))) {
-      add({ id: "year-" + (y + 1), due: `${y}-12-20`, prio: 0, when: "毎年 12/20〜", title: "ありたい姿の書き直し(来年の目標)", steps: yearSteps(1) });
+      add({ id: "year-" + (y + 1), due: `${y}-12-20`, prio: 0, when: "毎年 12/20〜", title: "目標の見直し(5年後・10年後)(来年の目標)", steps: yearSteps(1) });
     } else if (m === 0 && !hasYear(String(y))) {
-      add({ id: "year-" + y, due: `${y}-01-01`, prio: 0, when: "毎年 1月", title: "ありたい姿の書き直し(今年の目標)", steps: yearSteps(0) });
+      add({ id: "year-" + y, due: `${y}-01-01`, prio: 0, when: "毎年 1月", title: "目標の見直し(5年後・10年後)(今年の目標)", steps: yearSteps(0) });
     }
   }
 
@@ -260,8 +260,8 @@ function nextScheduled(now = new Date()) {
   list.push({ date: d < 25 ? new Date(y, m, 25) : new Date(y, m + 1, 25), title: "月の見直し", prio: 1 });
   // 規格外さん巡回: 来月の1日
   list.push({ date: new Date(y, m + 1, 1), title: "規格外さん巡回", prio: 4 });
-  // ありたい姿の書き直し: 12/20(過ぎていれば来年の12/20)
-  list.push({ date: m === 11 && d >= 20 ? new Date(y + 1, 11, 20) : new Date(y, 11, 20), title: "ありたい姿の書き直し", prio: 0 });
+  // 目標の見直し(5年後・10年後): 12/20(過ぎていれば来年の12/20)
+  list.push({ date: m === 11 && d >= 20 ? new Date(y + 1, 11, 20) : new Date(y, 11, 20), title: "目標の見直し(5年後・10年後)", prio: 0 });
   list.sort((a, b) => a.date - b.date || a.prio - b.prio);
   return list[0];
 }

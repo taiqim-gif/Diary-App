@@ -163,7 +163,76 @@ function renderGoalLinks() {
   // 目標「大きな目標」: ありたい姿
   const being = String(goalData.being || "").trim();
   setLink("linkYear", head("つながり(ここから決める)") + linkRow("ありたい姿", being, "ありたい姿がまだありません(下の「土台」で書く)。").replace(/ <button[^>]*>目標タブで決める<\/button>/, ""));
+
+  renderGoalChain();
 }
+
+// ---------- 目標の鎖(タブの下: 年 → 月 → 週 → 今日) ----------
+
+function setChain(id, text, emptyMsg) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = text || emptyMsg;
+  el.classList.toggle("empty", !text);
+}
+
+function renderGoalChain() {
+  if (!goalData) return;
+  const items = typeof trialItems !== "undefined" ? trialItems : [];
+  const nowKey = goalMonthKey(0);
+  setChain("chainYear", yearGoalsText(nowKey.slice(0, 4)), "未定");
+  setChain("chainMonth", monthGoalsText(nowKey), "未定");
+  const week = items.find((x) => x.kind === "week");
+  setChain("chainWeek", week && week.text, "未定");
+  const day = items.filter((x) => x.kind === "prev").map((x) => x.text).join(" ／ ");
+  setChain("chainDay", day, "未定");
+  renderChainNote();
+}
+
+// 開いているタブが、鎖のどこを決めるか
+const CHAIN_NOTES = {
+  diary: "日記タブで決める:今日(明日へ)の試すこと",
+  review: "振り返りタブで決める:次の週で試すこと",
+  goal: "目標タブで決める:月と年の目標",
+  analysis: "分析タブは材料さがし。見つけたことは振り返りの「見つける」へ",
+};
+
+function renderChainNote() {
+  const el = document.getElementById("chainNote");
+  if (el) el.textContent = CHAIN_NOTES[document.documentElement.dataset.tab] || "";
+}
+
+document.querySelectorAll("#goalChain [data-go]").forEach((b) =>
+  b.addEventListener("click", () => {
+    const go = b.dataset.go;
+    if (go === "year") openGoalAt(0, 0);
+    else if (go === "month") openGoalAt(0, 0);
+    else if (go === "week") openReviewAt(0);
+    else openTabTop("diary");
+  })
+);
+
+// ---------- 各タブの最後の「次は →」 ----------
+
+function renderNextHops() {
+  const now = new Date();
+  const toSat = (6 - now.getDay() + 7) % 7;
+  const r = document.getElementById("hopReview");
+  if (r) r.textContent = toSat === 0 ? "今日は土曜日" : now.getDay() === 0 ? "今日は日曜日" : `土曜日まであと${toSat}日`;
+  const last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const g = document.getElementById("hopGoal");
+  if (g) g.textContent = last === now.getDate() ? "今日は月末" : `月末まであと${last - now.getDate()}日`;
+}
+
+document.querySelectorAll("[data-hop-go]").forEach((b) =>
+  b.addEventListener("click", () => {
+    const t = b.dataset.hopGo;
+    if (t === "review") openReviewAt(0);
+    else if (t === "goal") openGoalAt(0, 0);
+    else openTabTop(t);
+  })
+);
+renderNextHops();
 
 // ---------- 画面を作る ----------
 
@@ -201,9 +270,6 @@ function renderGoalMonth() {
   const [yy, mm] = key.split("-").map(Number);
   document.getElementById("glMonthLabel").textContent = `${yy}年${mm}月`;
 
-  // その月が入る年の目標を、見える所に出す(月の目標を決める手がかり)
-  const yg = (goalData.years[String(yy)] || {}).goals || "";
-  document.getElementById("glMonthYearRef").textContent = yg ? `${yy}年の目標: ${yg.replace(/\n/g, " ／ ")}` : "";
 
   const m = goalData.months[key] || { goals: [], memo: "" };
   const list = document.getElementById("glMonthGoals");

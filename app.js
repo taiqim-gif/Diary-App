@@ -234,6 +234,8 @@ function showTab(name) {
   if (name === "goal" && typeof openGoalTab === "function") openGoalTab();
   // 分析タブを開いたら、日記を読み直して数える(analysis.js)
   if (name === "analysis" && typeof openAnalysisTab === "function") openAnalysisTab();
+  // 目標の鎖の「このタブで決める」を書き直す(goal.js)
+  if (typeof renderChainNote === "function") renderChainNote();
 }
 
 // ---------- ありたい姿と今日の行動方針 ----------

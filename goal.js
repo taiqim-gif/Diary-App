@@ -157,7 +157,7 @@ function renderGoalLinks() {
 
   // 目標「決める」: 選んでいる月の年の目標
   const mKey = goalMonthKey();
-  const yKey = String(yearOf(mKey));
+  const yKey = mKey.slice(0, 4); // "2026-11" → "2026"
   setLink("linkMonth", head("つながり(ここから決める)") + linkRow(`${yKey}年`, yearGoalsText(yKey), "年の目標がまだありません(下の「大きな目標」で決める)。").replace(/ <button[^>]*>目標タブで決める<\/button>/, ""));
 
   // 目標「大きな目標」: ありたい姿

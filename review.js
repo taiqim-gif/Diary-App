@@ -27,13 +27,21 @@ function isoWeekKey(d) {
   return `${y}-W${pad2(w)}`;
 }
 
+// その日が入る週の最後の日(= 設定の「振り返る曜日」。app.js の weekEndDow)
+function weekEndOf(d) {
+  return dayAdd(d, (weekEndDow() - d.getDay() + 7) % 7);
+}
+
+// 週の名前(ファイル名)は今までどおり「2026-W48」。振り返る日が入るISO週の番号を使う
+function weekKeyOf(d) {
+  return isoWeekKey(weekEndOf(d));
+}
+
 // offset: 0=今週、-1=先週
 function weekInfo(offset) {
-  const now = new Date();
-  const dow = now.getDay() || 7; // 月=1 … 日=7
-  const start = dayAdd(now, -dow + 1 + offset * 7);
-  const end = dayAdd(start, 6);
-  return { offset, key: isoWeekKey(start), start, end };
+  const end = dayAdd(weekEndOf(new Date()), offset * 7);
+  const start = dayAdd(end, -6);
+  return { offset, key: isoWeekKey(end), start, end };
 }
 
 function md(dateStr) {
@@ -171,9 +179,10 @@ function loadReviewDraft() {
 
 async function openReviewTab(offset) {
   if (offset === undefined) {
-    // 月・火は先週、それ以外は今週を出す(週末にふり返る前提)
+    // 週の最初の2日は先週、それ以外は今週を出す(週の終わりにふり返る前提)
+    const startDow = (weekEndDow() + 1) % 7;
     const dow = new Date().getDay();
-    offset = reviewWeek ? reviewWeek.offset : dow === 1 || dow === 2 ? -1 : 0;
+    offset = reviewWeek ? reviewWeek.offset : dow === startDow || dow === (startDow + 1) % 7 ? -1 : 0;
   }
   reviewWeek = weekInfo(offset);
   document.getElementById("rvWeekLabel").textContent =

@@ -12,10 +12,18 @@ let goalDirty = false; // 保存していない変更があるか
 
 // ---------- データの形 ----------
 
-// being=人生のあり方、goal10=10年後の目標、goal5=5年後の目標(1行に1つ)
+// being=人生のあり方、goal30/goal20/goal10=30・20・10年後の目標、goal5=5年後の目標(1行に1つ)
 // years[年].for = { 1年の目標: 5年後の目標 }、months[月].goals[].for = 1年の目標
 function emptyGoalData() {
-  return { being: "", goal10: "", goal5: "", whys: ["", "", ""], beingUpdated: "", years: {}, months: {} };
+  return { being: "", goal30: "", goal20: "", goal10: "", goal5: "", whys: ["", "", ""], beingUpdated: "", years: {}, months: {} };
+}
+
+// 「N年後」の欄の名前の後ろに「(2036年・62歳)」を出す
+function renderAgeLabels() {
+  const y = new Date().getFullYear();
+  document.querySelectorAll(".age[data-after]").forEach((el) => {
+    el.textContent = `(${yearAgeText(y + Number(el.dataset.after))})`;
+  });
 }
 
 // 文字を1行ずつに分ける(空の行は捨てる)
@@ -190,9 +198,11 @@ function yearProgress(yKey, yGoal) {
   return { all, done };
 }
 
-function treeRow(depth, key, html) {
+// age: 名前の下に小さく出す「2036年・62歳」など(なくてもよい)
+function treeRow(depth, key, html, age) {
   const mark = depth ? "└ " : "";
-  return `<div class="tr" style="padding-left:${depth * 0.9}em"><span class="tr-k">${mark}${key}</span><span class="tr-v">${html}</span></div>`;
+  const sub = age ? `<small class="tr-age">${escapeHtml(age)}</small>` : "";
+  return `<div class="tr" style="padding-left:${depth * 0.9}em"><span class="tr-k">${mark}${key}${sub}</span><span class="tr-v">${html}</span></div>`;
 }
 
 function renderGoalTree() {
@@ -205,17 +215,25 @@ function renderGoalTree() {
   const yFor = (yearOf(yKey).for = yearOf(yKey).for || {});
   let html = "";
   html += treeRow(0, "あり方", val(String(goalData.being || "").trim()));
-  html += treeRow(0, "10年後", val(linesOf(goalData.goal10).join(" ／ ")));
+  const nowY = new Date().getFullYear();
+  const ageOf = (n) => {
+    const t = yearAgeText(nowY + n);
+    return t.includes("・") ? t.split("・")[1] : String(nowY + n); // 誕生年があれば「62歳」、なければ「2036」
+  };
+  html += treeRow(0, "30年後", val(linesOf(goalData.goal30).join(" ／ ")), ageOf(30));
+  html += treeRow(0, "20年後", val(linesOf(goalData.goal20).join(" ／ ")), ageOf(20));
+  html += treeRow(0, "10年後", val(linesOf(goalData.goal10).join(" ／ ")), ageOf(10));
   const g5 = linesOf(goalData.goal5);
-  html += treeRow(1, "5年後", val(g5.join(" ／ ")));
+  html += treeRow(1, "5年後", val(g5.join(" ／ ")), ageOf(5));
 
+  const yAge = birthYear() ? `${Number(yKey) - birthYear()}歳` : "";
   const yGoals = linesOf(goalData.years[yKey] && goalData.years[yKey].goals);
-  if (!yGoals.length) html += treeRow(2, `${yKey}年`, val(""));
-  yGoals.forEach((yg) => {
+  if (!yGoals.length) html += treeRow(2, `${yKey}年`, val(""), yAge);
+  yGoals.forEach((yg, i) => {
     const p = yearProgress(yKey, yg);
     const to5 = yFor[yg] ? ` <span class="tr-prog">(→${escapeHtml(yFor[yg])})</span>` : "";
     const prog = p.all ? ` <span class="tr-prog">年 ${p.done}/${p.all}</span>` : "";
-    html += treeRow(2, `${yKey}年`, escapeHtml(yg) + to5 + prog);
+    html += treeRow(2, `${yKey}年`, escapeHtml(yg) + to5 + prog, i === 0 ? yAge : "");
     monthGoalsFor(mKey, yg).forEach((g) => {
       html += treeRow(3, `${mm}月`, `${escapeHtml(g.text)} <span class="tr-prog">[${escapeHtml(g.state || "未着手")}]</span>`);
     });
@@ -314,6 +332,12 @@ function renderGoalChain() {
   const items = typeof trialItems !== "undefined" ? trialItems : [];
   const nowKey = goalMonthKey(0);
   setChain("chainYear", yearGoalsText(nowKey.slice(0, 4)), "未定");
+  // 「年」の札: 誕生年があれば「2026年・52歳」
+  const yk = document.getElementById("chainYearK");
+  if (yk) {
+    const t = yearAgeText(nowKey.slice(0, 4));
+    yk.innerHTML = t.includes("・") ? `${escapeHtml(t.split("・")[0])}<small>・${escapeHtml(t.split("・")[1])}</small>` : "年";
+  }
   setChain("chainMonth", monthGoalsText(nowKey), "未定");
   const week = items.find((x) => x.kind === "week");
   setChain("chainWeek", week && week.text, "未定");
@@ -349,9 +373,11 @@ document.querySelectorAll("#goalChain [data-go]").forEach((b) =>
 
 function renderNextHops() {
   const now = new Date();
-  const toSat = (6 - now.getDay() + 7) % 7;
+  // 振り返る曜日(設定)まであと何日か
+  const endDow = weekEndDow();
+  const toEnd = (endDow - now.getDay() + 7) % 7;
   const r = document.getElementById("hopReview");
-  if (r) r.textContent = toSat === 0 ? "今日は土曜日" : now.getDay() === 0 ? "今日は日曜日" : `土曜日まであと${toSat}日`;
+  if (r) r.textContent = toEnd === 0 ? `今日は${WEEK_NAMES[endDow]}曜日(振り返る日)` : `${WEEK_NAMES[endDow]}曜日まであと${toEnd}日`;
   const last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const g = document.getElementById("hopGoal");
   if (g) g.textContent = last === now.getDate() ? "今日は月末" : `月末まであと${last - now.getDate()}日`;
@@ -375,6 +401,9 @@ function renderGoalTab() {
   document.getElementById("glBeing").value = goalData.being || "";
   document.getElementById("glGoal5").value = goalData.goal5 || "";
   document.getElementById("glGoal10").value = goalData.goal10 || "";
+  document.getElementById("glGoal20").value = goalData.goal20 || "";
+  document.getElementById("glGoal30").value = goalData.goal30 || "";
+  renderAgeLabels();
   ["glWhy1", "glWhy2", "glWhy3"].forEach((id, i) => (document.getElementById(id).value = goalData.whys[i] || ""));
   document.getElementById("glBeingUpdated").textContent = goalData.beingUpdated
     ? `最後に書き直した日: ${goalData.beingUpdated}`
@@ -389,7 +418,7 @@ function renderGoalYear() {
   const key = goalYearKey();
   document.getElementById("glThisYearBtn").classList.toggle("on", goalYearOffset === 0);
   document.getElementById("glNextYearBtn").classList.toggle("on", goalYearOffset === 1);
-  document.getElementById("glYearLabel").textContent = `${key}年`;
+  document.getElementById("glYearLabel").textContent = yearAgeText(key);
   const y = goalData.years[key] || { goals: "", discard: "" };
   document.getElementById("glYearGoals").value = y.goals || "";
   document.getElementById("glYearDiscard").value = y.discard || "";
@@ -536,11 +565,13 @@ function bindGoalInputs() {
     renderYearRows();
     renderGoalTree();
   });
-  on("glGoal10", "input", (e) => {
-    goalData.goal10 = e.target.value;
-    saveGoalDraft();
-    renderGoalTree();
-  });
+  ["glGoal10", "glGoal20", "glGoal30"].forEach((id) =>
+    on(id, "input", (e) => {
+      goalData["goal" + id.slice(6)] = e.target.value; // "glGoal20" → goal20
+      saveGoalDraft();
+      renderGoalTree();
+    })
+  );
   on("glYearGoals", "input", (e) => {
     yearOf(goalYearKey()).goals = e.target.value;
     saveGoalDraft();

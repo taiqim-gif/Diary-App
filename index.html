@@ -678,6 +678,9 @@
   .gl-tree { font-size: 0.9rem; line-height: 1.5; }
   .gl-tree .tr { display: flex; gap: 6px; padding: 2px 0; }
   .gl-tree .tr-k { flex: none; min-width: 4.2em; font-weight: 700; color: var(--accent); }
+  .gl-tree .tr-age, .chain-k small, .field-label .age { font-size: 0.72rem; font-weight: 600; color: var(--muted); }
+  .gl-tree .tr-age { display: block; padding-left: 1.1em; }
+  .wk-seg .seg-btn { padding: 8px 0; min-width: 0; }
   .gl-tree .tr-v { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .gl-tree .tr-empty { color: var(--muted); }
   .gl-tree .tr-prog { font-size: 0.8rem; color: var(--muted); }
@@ -773,7 +776,7 @@
   <div class="chain" id="goalChain">
     <div class="chain-lead">上の目標が下の目標を決める</div>
     <div class="chain-row">
-      <button type="button" class="chain-node" data-for="goal" data-go="year"><span class="chain-k">年</span><span class="chain-v" id="chainYear">…</span></button>
+      <button type="button" class="chain-node" data-for="goal" data-go="year"><span class="chain-k" id="chainYearK">年</span><span class="chain-v" id="chainYear">…</span></button>
       <button type="button" class="chain-node" data-for="goal" data-go="month"><span class="chain-k">月</span><span class="chain-v" id="chainMonth">…</span></button>
       <button type="button" class="chain-node" data-for="review" data-go="week"><span class="chain-k">週</span><span class="chain-v" id="chainWeek">…</span></button>
       <button type="button" class="chain-node" data-for="diary" data-go="day"><span class="chain-k">今日</span><span class="chain-v" id="chainDay">…</span></button>
@@ -993,11 +996,15 @@
     </div>
 
     <div class="card">
-      <div class="step-head">5年後・10年後・あり方</div>
-      <label class="field-label">5年後の目標(1行に1つ)</label>
+      <div class="step-head">5年後〜30年後・あり方</div>
+      <label class="field-label">5年後の目標 <span class="age" data-after="5"></span>(1行に1つ)</label>
       <textarea id="glGoal5" style="min-height:60px;" placeholder="例: 容器管理を仕組みにして、人に任せられる"></textarea>
-      <label class="field-label rv-sub">10年後の目標</label>
+      <label class="field-label rv-sub">10年後の目標 <span class="age" data-after="10"></span></label>
       <textarea id="glGoal10" style="min-height:60px;" placeholder="例: どこで・誰と・どんな仕事をしているか"></textarea>
+      <label class="field-label rv-sub">20年後の目標 <span class="age" data-after="20"></span></label>
+      <textarea id="glGoal20" style="min-height:60px;"></textarea>
+      <label class="field-label rv-sub">30年後の目標 <span class="age" data-after="30"></span></label>
+      <textarea id="glGoal30" style="min-height:60px;"></textarea>
       <label class="field-label rv-sub">人生のあり方(毎日、上に出ます)</label>
       <textarea id="glBeing" placeholder="何を大切に、どう生きたいか"></textarea>
       <p class="hint" id="glBeingUpdated" style="margin:6px 0 0;"></p>
@@ -1099,6 +1106,10 @@
       <button class="seg-btn" data-sound="on">ON</button>
       <button class="seg-btn" data-sound="off">OFF</button>
     </div>
+    <label class="field-label">誕生年(年齢の表示に使う。この端末だけに保存)</label>
+    <input type="number" id="birthInput" inputmode="numeric" min="1900" max="2100" placeholder="例: 1975">
+    <label class="field-label">振り返る曜日(週の最後の日)</label>
+    <div class="seg wk-seg" id="weekEndSeg" style="margin-bottom:14px;"></div>
     <label class="field-label">GitHub Personal Access Token</label>
     <div class="pat-row">
       <input type="password" id="patInput" placeholder="github_pat_..." autocomplete="off">
@@ -1127,13 +1138,13 @@
   </div>
 </div>
 
-<script src="questions.js?v=20261129b"></script>
-<script src="jma-weather.js?v=20261129b"></script>
-<script src="app.js?v=20261129b"></script>
-<script src="review.js?v=20261129b"></script>
-<script src="goal.js?v=20261129b"></script>
-<script src="analysis.js?v=20261129b"></script>
-<script src="next.js?v=20261129b"></script>
-<script src="sound.js?v=20261129b"></script>
+<script src="questions.js?v=20261129c"></script>
+<script src="jma-weather.js?v=20261129c"></script>
+<script src="app.js?v=20261129c"></script>
+<script src="review.js?v=20261129c"></script>
+<script src="goal.js?v=20261129c"></script>
+<script src="analysis.js?v=20261129c"></script>
+<script src="next.js?v=20261129c"></script>
+<script src="sound.js?v=20261129c"></script>
 </body>
 </html>

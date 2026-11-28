@@ -162,13 +162,16 @@ async function collectNextTasks() {
     }
   }
 
-  // 2. 週の振り返り(先週の分がない／今週は土日から)
+  // 2. 週の振り返り(先週の分がない／今週は振り返る曜日の前日から)
+  const endDow = weekEndDow(); // 振り返る曜日(設定)
+  const preDow = (endDow + 6) % 7;
+  const rvWhen = `毎週 ${WEEK_JA[preDow]}${WEEK_JA[endDow]}`;
   if (!rvLast.content) {
-    add({ id: "review-" + lastWeek.key, due: dateKey(addDaysDate(lastWeek.end, -1)), prio: 2, when: "毎週 土日", title: `先週の振り返り(${lastWeek.key})`, steps: reviewSteps(-1) });
+    add({ id: "review-" + lastWeek.key, due: dateKey(addDaysDate(lastWeek.end, -1)), prio: 2, when: rvWhen, title: `先週の振り返り(${md2(lastWeek.start)}〜${md2(lastWeek.end)})`, steps: reviewSteps(-1) });
   }
   const dow = now.getDay(); // 0=日 6=土
-  if (!rvThis.content && (dow === 6 || dow === 0)) {
-    add({ id: "review-" + thisWeek.key, due: dateKey(addDaysDate(thisWeek.end, -1)), prio: 2, when: "毎週 土日", title: "今週の振り返り", steps: reviewSteps(0) });
+  if (!rvThis.content && (dow === endDow || dow === preDow)) {
+    add({ id: "review-" + thisWeek.key, due: dateKey(addDaysDate(thisWeek.end, -1)), prio: 2, when: rvWhen, title: "今週の振り返り", steps: reviewSteps(0) });
   }
 
   // 3. 月の見直し・4. 年の書き直し(目標が読めたときだけ)
@@ -247,15 +250,20 @@ async function openFeedback(f) {
 
 const WEEK_JA = ["日", "月", "火", "水", "木", "金", "土"];
 
+// 日付 → 「11/23」
+function md2(d) {
+  return `${d.getMonth() + 1}/${d.getDate()}`;
+}
+
 // 明日以降で、一番近い定期作業を1つ返す { date, title }
 function nextScheduled(now = new Date()) {
   const y = now.getFullYear();
   const m = now.getMonth();
   const d = now.getDate();
   const list = [];
-  // 振り返り: 次の土曜日(今日が土曜なら来週の土曜)
-  const toSat = ((6 - now.getDay() + 7) % 7) || 7;
-  list.push({ date: new Date(y, m, d + toSat), title: "週の振り返り", prio: 2 });
+  // 振り返り: 次の振り返る曜日(今日がその曜日なら来週)
+  const toEnd = ((weekEndDow() - now.getDay() + 7) % 7) || 7;
+  list.push({ date: new Date(y, m, d + toEnd), title: "週の振り返り", prio: 2 });
   // 月の見直し: 25日(今日が25日以降なら来月の25日)
   list.push({ date: d < 25 ? new Date(y, m, 25) : new Date(y, m + 1, 25), title: "月の見直し", prio: 1 });
   // 規格外さん巡回: 来月の1日

@@ -102,6 +102,74 @@ function lsSet(key, value) {
   }
 }
 
+// ---------- 誕生年と振り返る曜日(この端末だけに保存。GitHubには送らない) ----------
+const BIRTH_KEY = "sdlBirthYear"; // 誕生年(西暦)
+const WEEKEND_KEY = "sdlWeekEnd"; // 振り返る曜日 = 週の最後の日(0=日 … 6=土)
+const WEEK_NAMES = "日月火水木金土";
+
+function birthYear() {
+  const n = Number(lsGet(BIRTH_KEY));
+  return n >= 1900 && n <= 2100 ? n : 0;
+}
+
+// 「2036年・62歳」(誕生年がなければ「2036年」)
+function yearAgeText(year) {
+  const b = birthYear();
+  return b ? `${year}年・${year - b}歳` : `${year}年`;
+}
+
+function weekEndDow() {
+  const v = lsGet(WEEKEND_KEY);
+  const n = v == null || v === "" ? 0 : Number(v);
+  return n >= 0 && n <= 6 ? n : 0;
+}
+
+// 設定画面: 誕生年の欄と、曜日のボタン
+function renderProfileSettings() {
+  const inp = document.getElementById("birthInput");
+  if (inp) inp.value = birthYear() || "";
+  document.querySelectorAll("#weekEndSeg .seg-btn").forEach((b) => b.classList.toggle("on", Number(b.dataset.dow) === weekEndDow()));
+}
+
+// 誕生年・曜日を変えたら、関係する表示を出し直す
+function refreshProfileViews() {
+  if (typeof reviewWeek !== "undefined") reviewWeek = null; // 振り返りの週を選び直す
+  if (typeof goalData !== "undefined" && goalData && typeof renderGoalTab === "function") renderGoalTab();
+  if (typeof renderGoalChain === "function") renderGoalChain();
+  if (typeof renderAgeLabels === "function") renderAgeLabels();
+  if (typeof renderNextHops === "function") renderNextHops();
+  if (typeof refreshNext === "function") refreshNext();
+}
+
+function initProfileSettings() {
+  const seg = document.getElementById("weekEndSeg");
+  if (seg && !seg.children.length) {
+    [...WEEK_NAMES].forEach((w, i) => {
+      const b = document.createElement("button");
+      b.className = "seg-btn";
+      b.dataset.dow = i;
+      b.textContent = w;
+      b.addEventListener("click", () => {
+        lsSet(WEEKEND_KEY, String(i));
+        renderProfileSettings();
+        refreshProfileViews();
+      });
+      seg.appendChild(b);
+    });
+  }
+  const inp = document.getElementById("birthInput");
+  if (inp) {
+    inp.addEventListener("input", () => {
+      const n = Number(inp.value);
+      if (n >= 1900 && n <= 2100) lsSet(BIRTH_KEY, String(n));
+      else if (!inp.value) lsRemove(BIRTH_KEY);
+      else return; // 4けたになるまで待つ
+      refreshProfileViews();
+    });
+  }
+  renderProfileSettings();
+}
+
 function lsRemove(key) {
   try {
     localStorage.removeItem(key);
@@ -435,9 +503,9 @@ async function loadTrialChecks() {
     }
 
     // 今週試すこと(前の週の振り返りで決めたもの)
-    if (typeof isoWeekKey === "function") {
+    if (typeof weekKeyOf === "function") {
       const [y, m, d] = dateStr.split("-").map(Number);
-      const key = isoWeekKey(new Date(y, m - 1, d - 7));
+      const key = weekKeyOf(new Date(y, m - 1, d - 7)); // 1つ前の週(振り返る曜日で区切る)
       if (!(key in weekTrialCache)) {
         const { content: rv } = await githubGetFile(settings, `analysis/review/${key}.md`);
         weekTrialCache[key] = parseNextTrial(rv);
@@ -1210,6 +1278,8 @@ renderHint();
 renderActButtons();
 mountWeather();
 showTab("diary");
+
+initProfileSettings(); // 誕生年・振り返る曜日
 
 if (!hasSettings(loadSettings())) {
   openSettings();

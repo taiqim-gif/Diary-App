@@ -1145,6 +1145,23 @@ on("unlockYesBtn", "click", () => {
   document.getElementById("settingsMsg").textContent = "書き換えられます。終わったら「保存して閉じる」を押してください";
 });
 on("beingEditBtn", "click", startEditBeing);
+
+// つながりの木(年〜今日)をたたむ・広げる。状態はこの端末に覚える
+const TREE_FOLD_KEY = "sdlTreeFold";
+function applyTreeFold(folded) {
+  const tree = document.getElementById("goalChain");
+  const btn = document.getElementById("treeFoldBtn");
+  if (!tree || !btn) return;
+  tree.classList.toggle("folded", folded);
+  btn.textContent = folded ? "▼" : "▲";
+  btn.setAttribute("aria-label", folded ? "年〜今日を広げる" : "年〜今日をたたむ");
+}
+applyTreeFold(lsGet(TREE_FOLD_KEY) === "1");
+on("treeFoldBtn", "click", () => {
+  const folded = !document.getElementById("goalChain").classList.contains("folded");
+  lsSet(TREE_FOLD_KEY, folded ? "1" : "0");
+  applyTreeFold(folded);
+});
 on("hintNextBtn", "click", nextHint);
 on("browseQuestionsBtn", "click", openBrowseModal);
 on("closeBrowseBtn", "click", closeBrowseModal);

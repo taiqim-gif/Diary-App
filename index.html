@@ -261,7 +261,7 @@
   .next-back { background: none; border: 1px solid var(--border); color: var(--muted); margin: 0 14px 10px; font-size: 0.8rem; padding: 4px 10px; }
 
   /* ありたい姿と今日の行動方針 */
-  .being-card { padding: 12px 14px; }
+  .being-card { padding: 8px 10px; }
   .being-row { display: flex; gap: 8px; align-items: flex-start; }
   .being-label {
     font-size: 0.72rem;
@@ -269,7 +269,7 @@
     font-weight: 600;
     margin-bottom: 2px;
   }
-  #beingText { font-size: 0.9rem; line-height: 1.5; white-space: pre-wrap; }
+  #beingText { font-size: 0.95rem; font-weight: 700; line-height: 1.45; white-space: pre-wrap; }
   #beingText.empty { color: var(--muted); }
   .small-btn {
     background: none;
@@ -279,8 +279,9 @@
     color: var(--accent);
   }
   .policy {
-    margin-top: 10px;
-    padding-top: 10px;
+    margin-top: 6px;
+    padding-top: 6px;
+    cursor: default;
     border-top: 1px dashed var(--border);
     font-size: 0.85rem;
     line-height: 1.5;
@@ -358,19 +359,40 @@
     font-size: 0.9rem;
   }
   /* 目標の鎖(タブの下): 開いているタブが決める所を濃く */
-  .chain { margin: -6px 0 14px; padding: 6px 8px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; }
-  .chain-row { display: flex; gap: 12px; }
-  .chain-node { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: stretch; text-align: left; gap: 2px; padding: 5px 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--text, inherit); font: inherit; cursor: pointer; }
-  .chain-node:not(:last-child)::after { content: "›"; position: absolute; right: -10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-weight: 800; }
-  .chain-k { font-size: 0.72rem; font-weight: 800; color: var(--accent); }
-  .chain-v { font-size: 0.72rem; line-height: 1.3; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .chain-v.empty { font-style: italic; }
+  /* つながりの木: 左の縦線と点で あり方→年→月→週→今日 をつなぐ。文字は切らずに折り返す */
+  .tree { position: relative; }
+  .tree::before { content: ""; position: absolute; left: 8px; top: 14px; bottom: 14px; width: 2px; background: var(--accent); opacity: 0.35; }
+  .tree-row { display: grid; grid-template-columns: 4.4em 1fr; align-items: baseline; gap: 6px; width: 100%; text-align: left; background: none; border: none; border-radius: 8px; padding: 4px 4px; font: inherit; color: inherit; cursor: pointer; }
+  .tree-being { grid-template-columns: 4.4em 1fr auto; cursor: default; }
+  .tree-k { position: relative; padding-left: 16px; font-size: 0.78rem; font-weight: 800; color: var(--accent); line-height: 1.3; }
+  .tree-k::before { content: ""; position: absolute; left: 1px; top: 0.3em; width: 10px; height: 10px; border-radius: 50%; background: var(--card); border: 2px solid var(--accent); box-sizing: border-box; }
+  .tree-being .tree-k::before { background: var(--accent); }
+  .tree-k small { display: block; font-size: 0.68rem; font-weight: 600; color: var(--muted); }
+  .tree-k.plain { padding-left: 0; }
+  .tree-k.plain::before { content: none; }
+  .tree-v { font-size: 0.92rem; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+  .chain-v.empty { color: var(--muted); font-size: 0.85rem; }
+  .tree-tools { display: flex; gap: 2px; }
+  .fold-btn { font-size: 0.85rem; color: var(--muted); }
+  .tree.folded #chainRows, .tree.folded::before { display: none; }
+  /* 開いているタブが決める段に色(日記=今日、振り返り=週、目標=年・月) */
   :root[data-tab="diary"] .chain-node[data-for="diary"],
   :root[data-tab="review"] .chain-node[data-for="review"],
-  :root[data-tab="goal"] .chain-node[data-for="goal"] { background: var(--accent-soft); border: 2px solid var(--accent); }
-  :root[data-tab="diary"] .chain-node[data-for="diary"] .chain-v,
-  :root[data-tab="review"] .chain-node[data-for="review"] .chain-v,
-  :root[data-tab="goal"] .chain-node[data-for="goal"] .chain-v { color: inherit; }
+  :root[data-tab="goal"] .chain-node[data-for="goal"] { background: var(--accent-soft); }
+  :root[data-tab="diary"] .chain-node[data-for="diary"] .tree-k::before,
+  :root[data-tab="review"] .chain-node[data-for="review"] .tree-k::before,
+  :root[data-tab="goal"] .chain-node[data-for="goal"] .tree-k::before { background: var(--accent); }
+  :root[data-tab="diary"] .chain-node[data-for="diary"] .tree-v,
+  :root[data-tab="review"] .chain-node[data-for="review"] .tree-v,
+  :root[data-tab="goal"] .chain-node[data-for="goal"] .tree-v { font-weight: 700; }
+  /* 書き始めのヒント(書く欄の中、本文の前) */
+  .hint-box { margin: 4px 0 14px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); }
+  .hint-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+  .hint-k { font-size: 0.78rem; font-weight: 800; color: var(--accent); }
+  .hint-box .cat-label { margin-bottom: 0; background: var(--card); }
+  .hint-box .question-text { margin: 4px 0 8px; font-weight: 600; }
+  .hint-box textarea { min-height: 56px; background: var(--card); }
+  .hint-btns { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
   /* 説明が2行になるときは、( )の中を2行目に小さく出す */
   .lbl-sub { display: block; font-size: 0.72rem; font-weight: 600; color: var(--muted); }
   /* 各タブの最後: 次のタブへのつながり */
@@ -756,17 +778,27 @@
 
 <div id="main-panel">
   <!-- ありたい姿と、規格外さんの今日の行動方針(いつも上に出す) -->
+  <!-- つながりの木: あり方 → 年 → 月 → 週 → 今日 を縦の線でつなぐ。開いているタブが決める段を色で示す(中身は goal.js) -->
   <div class="card being-card">
-    <div id="beingView" class="being-row">
-      <div style="flex:1;">
-        <div class="being-label">人生のあり方</div>
-        <div id="beingText"></div>
+    <div class="tree" id="goalChain">
+      <div id="beingView" class="tree-row tree-being">
+        <span class="tree-k">あり方</span>
+        <div class="tree-v" id="beingText"></div>
+        <span class="tree-tools">
+          <button class="small-btn" id="beingEditBtn" aria-label="人生のあり方を書く">✏️</button>
+          <button class="small-btn fold-btn" id="treeFoldBtn" aria-label="年〜今日をたたむ">▲</button>
+        </span>
       </div>
-      <button class="small-btn" id="beingEditBtn" aria-label="人生のあり方を書く">✏️</button>
+      <div id="chainRows">
+        <button type="button" class="tree-row chain-node" data-for="goal" data-go="year"><span class="tree-k chain-k" id="chainYearK">年</span><span class="tree-v chain-v" id="chainYear">…</span></button>
+        <button type="button" class="tree-row chain-node" data-for="goal" data-go="month"><span class="tree-k chain-k">月</span><span class="tree-v chain-v" id="chainMonth">…</span></button>
+        <button type="button" class="tree-row chain-node" data-for="review" data-go="week"><span class="tree-k chain-k">週</span><span class="tree-v chain-v" id="chainWeek">…</span></button>
+        <button type="button" class="tree-row chain-node" data-for="diary" data-go="day"><span class="tree-k chain-k">今日</span><span class="tree-v chain-v" id="chainDay">…</span></button>
+      </div>
     </div>
-    <div class="policy">
-      <div class="being-label">今日の行動方針(規格外さん)</div>
-      <div id="policyText"></div>
+    <div class="policy tree-row">
+      <span class="tree-k plain">方針<small>規格外さん</small></span>
+      <div class="tree-v" id="policyText"></div>
     </div>
   </div>
 
@@ -780,16 +812,6 @@
     <button class="tab-btn" data-tab="goal"><span class="tab-freq">③毎月</span><span class="tab-name">目標</span></button>
     <button class="tab-btn" data-tab="analysis"><span class="tab-freq">④随時</span><span class="tab-name">分析</span></button>
   </nav>
-
-  <!-- 目標の鎖: ありたい姿 → 年 → 月 → 週 → 今日。開いているタブが決める所を色で示す(中身は goal.js) -->
-  <div class="chain" id="goalChain">
-    <div class="chain-row">
-      <button type="button" class="chain-node" data-for="goal" data-go="year"><span class="chain-k" id="chainYearK">年</span><span class="chain-v" id="chainYear">…</span></button>
-      <button type="button" class="chain-node" data-for="goal" data-go="month"><span class="chain-k">月</span><span class="chain-v" id="chainMonth">…</span></button>
-      <button type="button" class="chain-node" data-for="review" data-go="week"><span class="chain-k">週</span><span class="chain-v" id="chainWeek">…</span></button>
-      <button type="button" class="chain-node" data-for="diary" data-go="day"><span class="chain-k">今日</span><span class="chain-v" id="chainDay">…</span></button>
-    </div>
-  </div>
 
   <!-- ① 日記タブ(考える順: 答え合わせ → 書く → 今日の自分 → 明日へ → 読み返す) -->
   <section class="tab-panel steps" id="tab-diary">
@@ -812,18 +834,18 @@
       <input type="hidden" id="whenInput">
       <label class="field-label">タイトル</label>
       <input type="text" id="titleInput" placeholder="今日をひとことで">
+      <!-- 書き始めのヒント(本文の前に読む) -->
+      <div class="hint-box">
+        <div class="hint-head"><span class="hint-k">💡 書き始めのヒント</span><span class="cat-label" id="hintCat"></span></div>
+        <p class="question-text" id="hintText"></p>
+        <textarea id="hintAnswer" placeholder="答え(書かなくてもよい)"></textarea>
+        <div class="hint-btns">
+          <button class="reroll" id="hintNextBtn">🔄 別の質問</button>
+          <button class="reroll" id="browseQuestionsBtn">📋 一覧から選ぶ</button>
+        </div>
+      </div>
       <label class="field-label">本文(自由に)</label>
       <textarea id="bodyInput" placeholder="今日あったこと・感じたこと・考えたこと"></textarea>
-    </div>
-
-    <div class="card">
-      <span class="cat-label" id="hintCat"></span>
-      <p class="question-text" id="hintText"></p>
-      <textarea id="hintAnswer" placeholder="書かなくてもよい" style="min-height:70px;"></textarea>
-      <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
-        <button class="reroll" id="hintNextBtn">🔄 別の質問</button>
-        <button class="reroll" id="browseQuestionsBtn">📋 一覧から選ぶ</button>
-      </div>
     </div>
 
     <div class="card">
@@ -1149,13 +1171,13 @@
   </div>
 </div>
 
-<script src="questions.js?v=20261129h"></script>
-<script src="jma-weather.js?v=20261129h"></script>
-<script src="app.js?v=20261129h"></script>
-<script src="review.js?v=20261129h"></script>
-<script src="goal.js?v=20261129h"></script>
-<script src="analysis.js?v=20261129h"></script>
-<script src="next.js?v=20261129h"></script>
-<script src="sound.js?v=20261129h"></script>
+<script src="questions.js?v=20261129i"></script>
+<script src="jma-weather.js?v=20261129i"></script>
+<script src="app.js?v=20261129i"></script>
+<script src="review.js?v=20261129i"></script>
+<script src="goal.js?v=20261129i"></script>
+<script src="analysis.js?v=20261129i"></script>
+<script src="next.js?v=20261129i"></script>
+<script src="sound.js?v=20261129i"></script>
 </body>
 </html>

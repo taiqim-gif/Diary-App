@@ -354,20 +354,6 @@ function renderGoalChain() {
   setChain("chainWeek", week && week.text, "未定");
   const day = items.filter((x) => x.kind === "prev").map((x) => x.text).join(" ／ ");
   setChain("chainDay", day, "未定");
-  renderChainNote();
-}
-
-// 開いているタブが、鎖のどこを決めるか
-const CHAIN_NOTES = {
-  diary: "日記タブで決める:今日(明日へ)の試すこと",
-  review: "振り返りタブで決める:次の週で試すこと",
-  goal: "目標タブで決める:月・1年・5年後・10年後の目標",
-  analysis: "分析タブは材料さがし。見つけたことは振り返りの「見つける」へ",
-};
-
-function renderChainNote() {
-  const el = document.getElementById("chainNote");
-  if (el) el.textContent = CHAIN_NOTES[document.documentElement.dataset.tab] || "";
 }
 
 document.querySelectorAll("#goalChain [data-go]").forEach((b) =>

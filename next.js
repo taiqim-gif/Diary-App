@@ -8,6 +8,13 @@ let nextOpen = false; // 手順を開いているか
 
 // ---------- 進み具合の保存(この端末だけ) ----------
 
+// 手順の文の最後の( )は、2行目に小さく出す(1行を短くして読みやすくする)
+function stepHtml(text) {
+  const m = String(text).match(/^(.+?)\(([^()]*)\)$/);
+  if (!m) return escapeHtml(text);
+  return `${escapeHtml(m[1])}<small class="lbl-sub">${escapeHtml(m[2])}</small>`;
+}
+
 function nextState() {
   try {
     const s = JSON.parse(lsGet(NEXT_KEY) || "null") || {};
@@ -478,9 +485,9 @@ function renderNext() {
     html += `<ol class="next-steps">`;
     t.steps.forEach((step, i) => {
       if (i < doneCount) {
-        html += `<li class="done">✓ ${escapeHtml(step.text)}</li>`;
+        html += `<li class="done">✓ ${stepHtml(step.text)}</li>`;
       } else if (i === doneCount) {
-        html += `<li class="cur"><div>${escapeHtml(step.text)}</div><div class="next-btns">`;
+        html += `<li class="cur"><div>${stepHtml(step.text)}</div><div class="next-btns">`;
         if (step.act) html += `<button class="next-act" id="nextActBtn">${escapeHtml(step.act[0])}</button>`;
         html += `<button class="next-ok" id="nextOkBtn">できた ✓</button></div></li>`;
       }

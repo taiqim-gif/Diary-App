@@ -684,15 +684,23 @@
   .gl-state.on.s3 { background: var(--bad); border-color: var(--bad); }
   .gl-del { flex: none; color: var(--muted); }
   /* 目標のつながり(10年後 → 5年後 → 1年 → 今月 → 今週) */
+  /* 左に見出し、右に目標。右の左端を縦の線でつなぎ、段ごとに点を打つ */
   .gl-tree { font-size: 0.9rem; line-height: 1.5; }
-  .gl-tree .tr { display: flex; gap: 6px; padding: 2px 0; }
-  .gl-tree .tr-k { flex: none; min-width: 4.2em; font-weight: 700; color: var(--accent); }
-  .gl-tree .tr-age, .chain-k small, .field-label .age { font-size: 0.72rem; font-weight: 600; color: var(--muted); }
-  .gl-tree .tr-age { display: block; padding-left: 1.1em; }
+  .gl-tree .tl { display: flex; gap: 10px; }
+  .gl-tree .tl-k { flex: 0 0 5.4em; text-align: right; font-weight: 700; color: var(--accent); padding-bottom: 8px; }
+  .gl-tree .tl-k small, .chain-k small, .field-label .age { font-size: 0.72rem; font-weight: 600; color: var(--muted); }
+  .gl-tree .tl-k small { display: block; }
   .wk-seg .seg-btn { padding: 8px 0; min-width: 0; }
-  .gl-tree .tr-v { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .gl-tree .tl-v { flex: 1; min-width: 0; overflow-wrap: anywhere; position: relative; border-left: 2px solid var(--border); padding: 0 0 10px 14px; }
+  .gl-tree .tl:last-child .tl-v { border-left-color: transparent; }
+  .gl-tree .tl-v::before { content: ""; position: absolute; left: -7px; top: 0.4em; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
+  .gl-tree .tl.empty .tl-k { color: var(--muted); font-weight: 600; }
+  .gl-tree .tl.empty .tl-v::before { background: var(--border); }
+  .gl-tree .tl.empty .tl-v { padding-bottom: 4px; }
+  .gl-tree .tl-i + .tl-i { margin-top: 2px; }
   .gl-tree .tr-empty { color: var(--muted); }
   .gl-tree .tr-prog { font-size: 0.8rem; color: var(--muted); }
+  .gl-tree .tr-sub { display: block; font-size: 0.78rem; color: var(--muted); line-height: 1.35; }
   .gl-for { width: 100%; margin: 0 0 6px; padding: 6px 8px; font: inherit; font-size: 0.85rem; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: inherit; }
   .gl-yrow { border-top: 1px solid var(--border); padding: 8px 0 2px; }
   .gl-yrow .gl-yname { font-weight: 700; }
@@ -1159,13 +1167,13 @@
   </div>
 </div>
 
-<script src="questions.js?v=20261129f"></script>
-<script src="jma-weather.js?v=20261129f"></script>
-<script src="app.js?v=20261129f"></script>
-<script src="review.js?v=20261129f"></script>
-<script src="goal.js?v=20261129f"></script>
-<script src="analysis.js?v=20261129f"></script>
-<script src="next.js?v=20261129f"></script>
-<script src="sound.js?v=20261129f"></script>
+<script src="questions.js?v=20261129g"></script>
+<script src="jma-weather.js?v=20261129g"></script>
+<script src="app.js?v=20261129g"></script>
+<script src="review.js?v=20261129g"></script>
+<script src="goal.js?v=20261129g"></script>
+<script src="analysis.js?v=20261129g"></script>
+<script src="next.js?v=20261129g"></script>
+<script src="sound.js?v=20261129g"></script>
 </body>
 </html>

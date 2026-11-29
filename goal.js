@@ -198,11 +198,13 @@ function yearProgress(yKey, yGoal) {
   return { all, done };
 }
 
-// age: 名前の下に小さく出す「2036年・62歳」など(なくてもよい)
-function treeRow(depth, key, html, age) {
-  const mark = depth ? "└ " : "";
-  const sub = age ? `<small class="tr-age">${escapeHtml(age)}</small>` : "";
-  return `<div class="tr" style="padding-left:${depth * 0.9}em"><span class="tr-k">${mark}${key}${sub}</span><span class="tr-v">${html}</span></div>`;
+// 縦の線でつなぐ1段。key=左の見出し、sub=その下の小さな字(年・年齢)、items=右に並べる行(HTML)
+// items が空なら「まだ」と薄く出す
+function treeRow(key, sub, items) {
+  const empty = !items.length;
+  const body = empty ? `<div class="tl-i tr-empty">まだ</div>` : items.map((h) => `<div class="tl-i">${h}</div>`).join("");
+  const small = sub ? `<small>${escapeHtml(sub)}</small>` : "";
+  return `<div class="tl${empty ? " empty" : ""}"><div class="tl-k">${key}${small}</div><div class="tl-v">${body}</div></div>`;
 }
 
 function renderGoalTree() {
@@ -211,45 +213,54 @@ function renderGoalTree() {
   const mKey = goalMonthKey();
   const yKey = mKey.slice(0, 4);
   const mm = Number(mKey.slice(5));
-  const val = (t) => (t ? escapeHtml(t) : `<span class="tr-empty">まだありません</span>`);
   const yFor = (yearOf(yKey).for = yearOf(yKey).for || {});
   let html = "";
-  html += treeRow(0, "あり方", val(String(goalData.being || "").trim()));
+  html += treeRow("あり方", "", linesOf(goalData.being).map(escapeHtml));
+
+  // 30年後〜5年後(まだの段が続くときは「10〜30年後」のように1段にまとめる)
   const nowY = new Date().getFullYear();
   const ageOf = (n) => {
     const t = yearAgeText(nowY + n);
     return t.includes("・") ? t.split("・")[1] : String(nowY + n); // 誕生年があれば「62歳」、なければ「2036」
   };
-  html += treeRow(0, "30年後", val(linesOf(goalData.goal30).join(" ／ ")), ageOf(30));
-  html += treeRow(0, "20年後", val(linesOf(goalData.goal20).join(" ／ ")), ageOf(20));
-  html += treeRow(0, "10年後", val(linesOf(goalData.goal10).join(" ／ ")), ageOf(10));
-  const g5 = linesOf(goalData.goal5);
-  html += treeRow(1, "5年後", val(g5.join(" ／ ")), ageOf(5));
+  const spans = [30, 20, 10, 5].map((n) => ({ n, lines: linesOf(goalData["goal" + n]) }));
+  for (let i = 0; i < spans.length; i++) {
+    if (spans[i].lines.length) {
+      html += treeRow(`${spans[i].n}年後`, ageOf(spans[i].n), spans[i].lines.map(escapeHtml));
+      continue;
+    }
+    let j = i;
+    while (j + 1 < spans.length && !spans[j + 1].lines.length) j++;
+    html += i === j ? treeRow(`${spans[i].n}年後`, ageOf(spans[i].n), []) : treeRow(`${spans[j].n}〜${spans[i].n}年後`, "", []);
+    i = j;
+  }
 
-  const yAge = birthYear() ? `${Number(yKey) - birthYear()}歳` : "";
+  // 1年の目標(→どの5年後のためか・その年の達成数)
+  const yAge = birthYear() ? `・${Number(yKey) - birthYear()}歳` : "";
   const yGoals = linesOf(goalData.years[yKey] && goalData.years[yKey].goals);
-  if (!yGoals.length) html += treeRow(2, `${yKey}年`, val(""), yAge);
-  yGoals.forEach((yg, i) => {
+  const yItems = yGoals.map((yg) => {
     const p = yearProgress(yKey, yg);
-    const to5 = yFor[yg] ? ` <span class="tr-prog">(→${escapeHtml(yFor[yg])})</span>` : "";
-    const prog = p.all ? ` <span class="tr-prog">年 ${p.done}/${p.all}</span>` : "";
-    html += treeRow(2, `${yKey}年`, escapeHtml(yg) + to5 + prog, i === 0 ? yAge : "");
-    monthGoalsFor(mKey, yg).forEach((g) => {
-      html += treeRow(3, `${mm}月`, `${escapeHtml(g.text)} <span class="tr-prog">[${escapeHtml(g.state || "未着手")}]</span>`);
-    });
+    const to5 = yFor[yg] ? `→${escapeHtml(yFor[yg])}` : "";
+    const prog = p.all ? `年 ${p.done}/${p.all}` : "";
+    const note = [to5, prog].filter(Boolean).join("　");
+    return escapeHtml(yg) + (note ? `<span class="tr-sub">${note}</span>` : "");
   });
-  // どの1年の目標にもつながっていない月の目標
+  html += treeRow(Number(yKey) === nowY ? "今年" : `${yKey}年`, `${yKey}${yAge}`, yItems);
+
+  // 月の目標(状態と、どの1年の目標のためか)
   const m = goalData.months[mKey];
-  ((m && m.goals) || [])
-    .filter((g) => String(g.text || "").trim() && !yGoals.includes(g.for || ""))
-    .forEach((g) => {
-      html += treeRow(3, `${mm}月`, `${escapeHtml(g.text)} <span class="tr-prog">[${escapeHtml(g.state || "未着手")}] ・つながり未選択</span>`);
+  const mItems = ((m && m.goals) || [])
+    .filter((g) => String(g.text || "").trim())
+    .map((g) => {
+      const st = ` <span class="tr-prog">[${escapeHtml(g.state || "未着手")}]</span>`;
+      const to = `<span class="tr-sub">${yGoals.includes(g.for || "") ? "→" + escapeHtml(g.for) : "つながり未選択"}</span>`;
+      return escapeHtml(g.text) + st + to;
     });
-  if (!m || !m.goals.some((g) => String(g.text || "").trim())) html += treeRow(3, `${mm}月`, val(""));
+  html += treeRow(["先月", "今月", "来月"][goalMonthOffset + 1] || `${mm}月`, `${mm}月`, mItems);
 
   // 今週試すこと(今月を見ているときだけ)
   const week = (typeof trialItems !== "undefined" ? trialItems : []).find((x) => x.kind === "week");
-  if (goalMonthOffset === 0 && week) html += treeRow(4, "今週", escapeHtml(week.text));
+  if (goalMonthOffset === 0 && week) html += treeRow("今週", "試すこと", [escapeHtml(week.text)]);
   el.innerHTML = html;
 }
 

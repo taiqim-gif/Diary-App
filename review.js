@@ -190,6 +190,7 @@ async function openReviewTab(offset) {
   document.getElementById("rvPrevWeekBtn").classList.toggle("on", offset === -1);
   document.getElementById("rvThisWeekBtn").classList.toggle("on", offset === 0);
   document.getElementById("rvStatus").textContent = "";
+  if (typeof renderAnalysisBoxes === "function") renderAnalysisBoxes(); // 週の[確認した ✓]をこの週に合わせる
   document.getElementById("rvNextWeekLabel").textContent =
     `${md(dateKey(dayAdd(reviewWeek.start, 7)))}〜${md(dateKey(dayAdd(reviewWeek.start, 13)))}`;
 

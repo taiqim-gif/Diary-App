@@ -188,10 +188,10 @@
   .next-card.none { padding: 10px 14px; border-width: 1px; border-color: var(--border); }
   .next-head {
     display: flex; flex-direction: column; gap: 2px; width: 100%;
-    background: var(--accent); color: var(--on-accent); border: none;
+    background: var(--card); color: var(--accent); border: none;
     padding: 10px 14px; text-align: left; font: inherit; cursor: pointer;
   }
-  .next-head .next-label { color: var(--on-accent); }
+  .next-head .next-label { color: var(--accent); }
   .next-label { font-size: 0.72rem; font-weight: 700; color: var(--accent); display: flex; justify-content: space-between; }
   .next-rest { font-weight: 600; }
   .next-title { font-size: 1.05rem; font-weight: 800; }
@@ -362,7 +362,7 @@
   /* つながりの木: 左の縦線と点で あり方→年→月→週→今日 をつなぐ。文字は切らずに折り返す */
   .tree { position: relative; }
   .tree::before { content: ""; position: absolute; left: 8px; top: 14px; bottom: 14px; width: 2px; background: var(--accent); opacity: 0.35; }
-  .tree-row { display: grid; grid-template-columns: 4.4em 1fr; align-items: baseline; gap: 6px; width: 100%; text-align: left; background: none; border: none; border-radius: 8px; padding: 4px 4px; font: inherit; color: inherit; cursor: pointer; }
+  .tree-row { display: grid; grid-template-columns: 4.4em 1fr auto; align-items: baseline; gap: 6px; width: 100%; text-align: left; background: none; border: none; border-radius: 8px; padding: 4px 4px; font: inherit; color: inherit; cursor: pointer; }
   .tree-being { grid-template-columns: 4.4em 1fr auto; cursor: default; }
   .tree-k { position: relative; padding-left: 16px; font-size: 0.78rem; font-weight: 800; color: var(--accent); line-height: 1.3; }
   .tree-k::before { content: ""; position: absolute; left: 1px; top: 0.3em; width: 10px; height: 10px; border-radius: 50%; background: var(--card); border: 2px solid var(--accent); box-sizing: border-box; }
@@ -373,18 +373,50 @@
   .tree-v { font-size: 0.92rem; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
   .chain-v.empty { color: var(--muted); font-size: 0.85rem; }
   .tree-tools { display: flex; gap: 2px; }
-  .fold-btn { font-size: 0.85rem; color: var(--muted); }
-  .tree.folded #chainRows, .tree.folded::before { display: none; }
-  /* 開いているタブが決める段に色(日記=今日、振り返り=週、目標=年・月) */
+  .chain-node { min-height: 40px; align-items: center; }
+  /* 右の行き先の札(目標 › など)。光っているときは「今日やる」の札に替える */
+  .tree-go { font-size: 0.72rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .tree-tag { font-size: 0.72rem; font-weight: 800; white-space: nowrap; border: 1.5px solid currentColor; border-radius: 999px; padding: 1px 8px; }
+  .chain-node.pulse .tree-go { display: none; }
+  /* 10年後・5年後は目標の画面のときだけ出す */
+  .tree-far { display: none; }
+  :root[data-tab="goal"] .tree-far { display: grid; }
+  /* 今日やる段: 濃い色と薄い色(背景と文字)が入れ替わるように光る */
+  .chain-node.pulse { animation: treePulse 1.6s ease-in-out infinite; }
+  .chain-node.pulse .tree-k, .chain-node.pulse .chain-v { color: inherit; }
+  @keyframes treePulse {
+    0%, 100% { background: var(--accent); color: var(--on-accent); }
+    50% { background: var(--accent-soft); color: var(--accent); }
+  }
+  @media (prefers-reduced-motion: reduce) { .chain-node.pulse { animation: none; background: var(--accent-soft); color: var(--accent); } }
+  /* 今いる段(日記=今日、振り返り=週、目標=年・月)は濃い色に白い文字。光らせない */
   :root[data-tab="diary"] .chain-node[data-for="diary"],
   :root[data-tab="review"] .chain-node[data-for="review"],
-  :root[data-tab="goal"] .chain-node[data-for="goal"] { background: var(--accent-soft); }
+  :root[data-tab="goal"] .chain-node[data-for="goal"] { background: var(--accent); color: var(--on-accent); animation: none; }
+  :root[data-tab="diary"] .chain-node[data-for="diary"] :is(.tree-k, .chain-v, .tree-go),
+  :root[data-tab="review"] .chain-node[data-for="review"] :is(.tree-k, .chain-v, .tree-go),
+  :root[data-tab="goal"] .chain-node[data-for="goal"] :is(.tree-k, .chain-v, .tree-go) { color: var(--on-accent); }
   :root[data-tab="diary"] .chain-node[data-for="diary"] .tree-k::before,
   :root[data-tab="review"] .chain-node[data-for="review"] .tree-k::before,
-  :root[data-tab="goal"] .chain-node[data-for="goal"] .tree-k::before { background: var(--accent); }
+  :root[data-tab="goal"] .chain-node[data-for="goal"] .tree-k::before { background: var(--on-accent); border-color: var(--on-accent); }
   :root[data-tab="diary"] .chain-node[data-for="diary"] .tree-v,
   :root[data-tab="review"] .chain-node[data-for="review"] .tree-v,
   :root[data-tab="goal"] .chain-node[data-for="goal"] .tree-v { font-weight: 700; }
+  /* 分析の確認(週・月) */
+  .an-confirm:empty, .an-month:empty { display: none; }
+  .an-confirm { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .an-month { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.9rem; line-height: 1.6; }
+  .an-month .an-h { font-weight: 800; color: var(--accent); font-size: 0.85rem; }
+  .an-ok { background: var(--accent); color: var(--on-accent); border: none; border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 700; min-height: 40px; }
+  .an-ok.done { background: none; color: var(--muted); border: 1px solid var(--border); }
+  .an-back { margin: 0 0 10px; }
+  /* 大きな目標(ふだん閉じる) */
+  .big-goals > summary { cursor: pointer; list-style: none; flex-wrap: wrap; margin-bottom: 0; }
+  .big-goals[open] > summary { margin-bottom: 8px; }
+  .big-goals > summary::-webkit-details-marker { display: none; }
+  .big-goals > summary::after { content: "▼ 開く"; margin-left: auto; font-size: 0.8rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .big-goals[open] > summary::after { content: "▲ 閉じる"; }
+  .big-sub { order: 3; flex-basis: 100%; padding-left: 34px; font-size: 0.75rem; font-weight: 600; color: var(--muted); }
   /* 書き始めのヒント(書く欄の中、本文の前) */
   .hint-box { margin: 4px 0 14px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); }
   .hint-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
@@ -786,32 +818,27 @@
         <div class="tree-v" id="beingText"></div>
         <span class="tree-tools">
           <button class="small-btn" id="beingEditBtn" aria-label="人生のあり方を書く">✏️</button>
-          <button class="small-btn fold-btn" id="treeFoldBtn" aria-label="年〜今日をたたむ">▲</button>
         </span>
       </div>
+      <!-- 段を押すと、その画面へ移る(横のタブの代わり)。今日やる段は光る(next.js) -->
       <div id="chainRows">
-        <button type="button" class="tree-row chain-node" data-for="goal" data-go="year"><span class="tree-k chain-k" id="chainYearK">年</span><span class="tree-v chain-v" id="chainYear">…</span></button>
-        <button type="button" class="tree-row chain-node" data-for="goal" data-go="month"><span class="tree-k chain-k">月</span><span class="tree-v chain-v" id="chainMonth">…</span></button>
-        <button type="button" class="tree-row chain-node" data-for="review" data-go="week"><span class="tree-k chain-k">週</span><span class="tree-v chain-v" id="chainWeek">…</span></button>
-        <button type="button" class="tree-row chain-node" data-for="diary" data-go="day"><span class="tree-k chain-k">今日</span><span class="tree-v chain-v" id="chainDay">…</span></button>
+        <button type="button" class="tree-row chain-node tree-far" data-for="far" data-go="big"><span class="tree-k chain-k">10年後</span><span class="tree-v chain-v" id="chain10">…</span><span class="tree-go"></span></button>
+        <button type="button" class="tree-row chain-node tree-far" data-for="far" data-go="big"><span class="tree-k chain-k">5年後</span><span class="tree-v chain-v" id="chain5">…</span><span class="tree-go"></span></button>
+        <button type="button" class="tree-row chain-node" data-for="goal" data-go="year"><span class="tree-k chain-k" id="chainYearK">年</span><span class="tree-v chain-v" id="chainYear">…</span><span class="tree-go">目標 ›</span></button>
+        <button type="button" class="tree-row chain-node" data-for="goal" data-go="month"><span class="tree-k chain-k">月</span><span class="tree-v chain-v" id="chainMonth">…</span><span class="tree-go">目標 ›</span></button>
+        <button type="button" class="tree-row chain-node" data-for="review" data-go="week"><span class="tree-k chain-k">週</span><span class="tree-v chain-v" id="chainWeek">…</span><span class="tree-go">振り返り ›</span></button>
+        <button type="button" class="tree-row chain-node" data-for="diary" data-go="day"><span class="tree-k chain-k">今日</span><span class="tree-v chain-v" id="chainDay">…</span><span class="tree-go">日記 ›</span></button>
       </div>
     </div>
-    <div class="policy tree-row">
-      <span class="tree-k plain">方針<small>規格外さん</small></span>
-      <div class="tree-v" id="policyText"></div>
+    <div class="policy">
+      <div class="being-label">規格外さんの言葉</div>
+      <div id="policyText"></div>
     </div>
   </div>
 
   <!-- 次にやること(1つだけ出す。タップで手順を1つずつ。中身は next.js が作る) -->
   <div class="card next-card none" id="nextCard"><div class="next-label">次にやること</div><div class="next-none">読み込み中...</div></div>
 
-  <!-- 流れのタブ: ①日記 → ②振り返り → ③目標 → ④分析(上に使う間隔) -->
-  <nav class="tabs">
-    <button class="tab-btn" data-tab="diary"><span class="tab-freq">①毎日</span><span class="tab-name">日記</span></button>
-    <button class="tab-btn" data-tab="review"><span class="tab-freq">②毎週</span><span class="tab-name">振り返り</span></button>
-    <button class="tab-btn" data-tab="goal"><span class="tab-freq">③毎月</span><span class="tab-name">目標</span></button>
-    <button class="tab-btn" data-tab="analysis"><span class="tab-freq">④随時</span><span class="tab-name">分析</span></button>
-  </nav>
 
   <!-- ① 日記タブ(考える順: 答え合わせ → 書く → 今日の自分 → 明日へ → 読み返す) -->
   <section class="tab-panel steps" id="tab-diary">
@@ -883,17 +910,13 @@
 
     <button class="save-btn" id="saveBtn">保存</button>
     <div id="status"></div>
-    <div class="next-hop" data-hop="review"><span class="next-hop-k">次は</span><span class="next-hop-v"><b>②振り返り</b>:週末に1週間をまとめる<small id="hopReview"></small></span><button type="button" class="next-hop-btn" data-hop-go="review">振り返りへ</button></div>
 
     <div class="card">
       <div class="step-head">読み返す</div>
       <label class="field-label">1年前の今日(<span id="lookbackDate"></span>)</label>
       <div id="lookbackBody"></div>
       <button class="reroll" id="lookbackOpenBtn" style="display:none;">全部読む</button>
-    </div>
-
-    <div class="card">
-      <label class="field-label">過去の日記を検索</label>
+      <label class="field-label rv-sub">過去の日記を検索</label>
       <div class="search-row">
         <input type="search" id="searchInput" placeholder="言葉(空白で区切ると両方)">
         <button class="reroll" id="searchBtn">検索</button>
@@ -956,6 +979,8 @@
       </div>
       <div id="rvWords" class="word-list"></div>
       <textarea id="rvRules" placeholder="言葉を押すとここに入ります" style="margin-top:8px;"></textarea>
+      <!-- 「比べる」「見つける」を見たら押す(押すまで木の「週」が光る) -->
+      <div class="an-confirm" id="rvAnConfirm"></div>
     </div>
 
     <div class="card">
@@ -967,7 +992,6 @@
 
     <button class="save-btn" id="rvSaveBtn">振り返りを保存</button>
     <div id="rvStatus" class="status-line"></div>
-    <div class="next-hop" data-hop="goal"><span class="next-hop-k">次は</span><span class="next-hop-v"><b>③目標</b>:月末に月をふり返り、次の月を決める<small id="hopGoal"></small></span><button type="button" class="next-hop-btn" data-hop-go="goal">目標へ</button></div>
 
     <div class="card">
       <div class="step-head">読む</div>
@@ -986,12 +1010,14 @@
         <button class="seg-btn" id="glNextMonthBtn">来月</button>
       </div>
       <div id="glMonthLabel" class="rv-week" style="margin:0 0 8px;"></div>
-      <div id="glTree" class="gl-tree"></div>
+      <div id="glTree" class="gl-tree" hidden></div>
     </div>
 
     <div class="card">
       <div class="step-head">振り返る</div>
-      <label class="field-label">1年の目標ごとの進み具合</label>
+      <!-- この1か月の分析(言葉・動けた日の条件)。見たら[確認した ✓] -->
+      <div class="an-month" id="glAnMonth"></div>
+      <label class="field-label rv-sub">1年の目標ごとの進み具合</label>
       <div id="glMonthRollup" class="gl-roll"></div>
       <label class="field-label rv-sub">できた理由・できなかった理由</label>
       <textarea id="glMonthMemo" style="min-height:70px;"></textarea>
@@ -1007,6 +1033,7 @@
 
     <div class="card">
       <div class="step-head">決める</div>
+      <div class="goal-link" id="linkGoalMonth"></div>
       <label class="field-label">月の目標 <span id="glMonthSummary" class="snippet"></span></label>
       <div id="glMonthGoals"></div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -1022,6 +1049,7 @@
         <button class="seg-btn" id="glNextYearBtn">来年</button>
       </div>
       <div id="glYearLabel" class="rv-week" style="margin:0 0 8px;"></div>
+      <div class="goal-link" id="linkGoalYear"></div>
       <label class="field-label">目標(1行に1つ)</label>
       <textarea id="glYearGoals" placeholder="例: 容器台帳をAccessに移しきる"></textarea>
       <div id="glYearRows"></div>
@@ -1029,8 +1057,8 @@
       <textarea id="glYearDiscard" style="min-height:60px;" placeholder="例: 夜のだらだらスマホ"></textarea>
     </div>
 
-    <div class="card">
-      <div class="step-head">5年後〜30年後・あり方</div>
+    <details class="card big-goals" id="glBig">
+      <summary class="step-head">大きな目標<span class="big-sub">5年後〜30年後・あり方・なぜ</span></summary>
       <label class="field-label">5年後の目標 <span class="age" data-after="5"></span>(1行に1つ)</label>
       <textarea id="glGoal5" style="min-height:60px;" placeholder="例: 容器管理を仕組みにして、人に任せられる"></textarea>
       <label class="field-label rv-sub">10年後の目標 <span class="age" data-after="10"></span></label>
@@ -1046,15 +1074,15 @@
       <input type="text" id="glWhy1" placeholder="なぜ？ 1回目">
       <input type="text" id="glWhy2" placeholder="それはなぜ？ 2回目">
       <input type="text" id="glWhy3" placeholder="さらになぜ？ 3回目" style="margin-bottom:0;">
-    </div>
+    </details>
 
     <button class="save-btn" id="glSaveBtn">目標を保存</button>
     <div id="glStatus" class="status-line"></div>
-    <div class="next-hop" data-hop="diary"><span class="next-hop-k">次は</span><span class="next-hop-v"><b>①日記</b>:毎日、月の目標につながる「試すこと」を書く</span><button type="button" class="next-hop-btn" data-hop-go="diary">日記へ</button></div>
   </section>
 
   <!-- ④ 分析タブ(いつでも。期間を選ぶ → 言葉 → 比べる) -->
   <section class="tab-panel steps" id="tab-analysis">
+    <p class="hint an-back">くわしい分析(期間を変えて見る)。ふだんは振り返り(週)と目標(月末)の中で見ます</p>
 
     <div class="card">
       <div class="step-head">期間を選ぶ</div>
@@ -1171,13 +1199,13 @@
   </div>
 </div>
 
-<script src="questions.js?v=20261129i"></script>
-<script src="jma-weather.js?v=20261129i"></script>
-<script src="app.js?v=20261129i"></script>
-<script src="review.js?v=20261129i"></script>
-<script src="goal.js?v=20261129i"></script>
-<script src="analysis.js?v=20261129i"></script>
-<script src="next.js?v=20261129i"></script>
-<script src="sound.js?v=20261129i"></script>
+<script src="questions.js?v=20261129j"></script>
+<script src="jma-weather.js?v=20261129j"></script>
+<script src="app.js?v=20261129j"></script>
+<script src="review.js?v=20261129j"></script>
+<script src="goal.js?v=20261129j"></script>
+<script src="analysis.js?v=20261129j"></script>
+<script src="next.js?v=20261129j"></script>
+<script src="sound.js?v=20261129j"></script>
 </body>
 </html>

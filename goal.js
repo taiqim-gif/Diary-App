@@ -159,16 +159,20 @@ function renderGoalLinks() {
   if (!goalData) return;
   const nowKey = goalMonthKey(0);
   const monthText = monthGoalsText(nowKey);
-  const head = (t) => `<div class="gl-h">${t}</div>`;
 
   // 日記「明日へ」: 今月の目標と、今週試すこと
   const week = (typeof trialItems !== "undefined" ? trialItems : []).find((x) => x.kind === "week");
-  let html = head("つながり(ここから決める)") + linkRow("今月", monthText, "今月の目標がまだありません。");
-  if (week) html += linkRow("今週", week.text, "");
+  // 上の段の目標を「↑ 今月: …」の1行で出す(つながりの全体は上の木)
+  let html = linkRow("↑ 今月", monthText, "今月の目標がまだありません。");
+  if (week) html += linkRow("↑ 今週", week.text, "");
   setLink("linkDiary", html);
 
   // 振り返り「次へ」: 今月の目標
-  setLink("linkReview", head("つながり(ここから決める)") + linkRow("今月", monthText, "今月の目標がまだありません。"));
+  setLink("linkReview", linkRow("↑ 今月", monthText, "今月の目標がまだありません。"));
+
+  // 目標「決める」: 1年の目標 /「1年の目標」: 5年後
+  setLink("linkGoalMonth", linkRow("↑ 1年", yearGoalsText(nowKey.slice(0, 4)), "1年の目標がまだありません。"));
+  setLink("linkGoalYear", linkRow("↑ 5年後", linesOf(goalData.goal5).join(" ／ "), "5年後の目標がまだありません。"));
 
   // 目標タブの中は、上の「つながり」の図(renderGoalTree)にまとめた
   renderGoalTree();
@@ -354,6 +358,20 @@ function renderGoalChain() {
   setChain("chainWeek", week && week.text, "未定");
   const day = items.filter((x) => x.kind === "prev").map((x) => x.text).join(" ／ ");
   setChain("chainDay", day, "未定");
+  // 10年後・5年後(目標の画面のときだけ見える段)
+  setChain("chain10", linesOf(goalData.goal10).join(" ／ "), "未定");
+  setChain("chain5", linesOf(goalData.goal5).join(" ／ "), "未定");
+}
+
+// 大きな目標(5年後〜30年後・あり方)を開いて、そこまでずらす
+function openBigGoals() {
+  openGoalAt(0, 0);
+  setTimeout(() => {
+    const el = document.getElementById("glBig");
+    if (!el) return;
+    el.open = true;
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 100);
 }
 
 document.querySelectorAll("#goalChain [data-go]").forEach((b) =>
@@ -362,33 +380,11 @@ document.querySelectorAll("#goalChain [data-go]").forEach((b) =>
     if (go === "year") openGoalAt(0, 0);
     else if (go === "month") openGoalAt(0, 0);
     else if (go === "week") openReviewAt(0);
+    else if (go === "big") openBigGoals();
     else openTabTop("diary");
   })
 );
 
-// ---------- 各タブの最後の「次は →」 ----------
-
-function renderNextHops() {
-  const now = new Date();
-  // 振り返る曜日(設定)まであと何日か
-  const endDow = weekEndDow();
-  const toEnd = (endDow - now.getDay() + 7) % 7;
-  const r = document.getElementById("hopReview");
-  if (r) r.textContent = toEnd === 0 ? `今日は${WEEK_NAMES[endDow]}曜日(振り返る日)` : `${WEEK_NAMES[endDow]}曜日まであと${toEnd}日`;
-  const last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  const g = document.getElementById("hopGoal");
-  if (g) g.textContent = last === now.getDate() ? "今日は月末" : `月末まであと${last - now.getDate()}日`;
-}
-
-document.querySelectorAll("[data-hop-go]").forEach((b) =>
-  b.addEventListener("click", () => {
-    const t = b.dataset.hopGo;
-    if (t === "review") openReviewAt(0);
-    else if (t === "goal") openGoalAt(0, 0);
-    else openTabTop(t);
-  })
-);
-renderNextHops();
 
 // ---------- 画面を作る ----------
 

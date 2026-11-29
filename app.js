@@ -137,7 +137,6 @@ function refreshProfileViews() {
   if (typeof goalData !== "undefined" && goalData && typeof renderGoalTab === "function") renderGoalTab();
   if (typeof renderGoalChain === "function") renderGoalChain();
   if (typeof renderAgeLabels === "function") renderAgeLabels();
-  if (typeof renderNextHops === "function") renderNextHops();
   if (typeof refreshNext === "function") refreshNext();
 }
 
@@ -302,6 +301,8 @@ function showTab(name) {
   if (name === "goal" && typeof openGoalTab === "function") openGoalTab();
   // 分析タブを開いたら、日記を読み直して数える(analysis.js)
   if (name === "analysis" && typeof openAnalysisTab === "function") openAnalysisTab();
+  // 分析の確認ボタン(振り返り・目標)を、開いた週・月に合わせる(next.js)
+  if (typeof renderAnalysisBoxes === "function") renderAnalysisBoxes();
 }
 
 // ---------- ありたい姿と今日の行動方針 ----------
@@ -1146,22 +1147,6 @@ on("unlockYesBtn", "click", () => {
 });
 on("beingEditBtn", "click", startEditBeing);
 
-// つながりの木(年〜今日)をたたむ・広げる。状態はこの端末に覚える
-const TREE_FOLD_KEY = "sdlTreeFold";
-function applyTreeFold(folded) {
-  const tree = document.getElementById("goalChain");
-  const btn = document.getElementById("treeFoldBtn");
-  if (!tree || !btn) return;
-  tree.classList.toggle("folded", folded);
-  btn.textContent = folded ? "▼" : "▲";
-  btn.setAttribute("aria-label", folded ? "年〜今日を広げる" : "年〜今日をたたむ");
-}
-applyTreeFold(lsGet(TREE_FOLD_KEY) === "1");
-on("treeFoldBtn", "click", () => {
-  const folded = !document.getElementById("goalChain").classList.contains("folded");
-  lsSet(TREE_FOLD_KEY, folded ? "1" : "0");
-  applyTreeFold(folded);
-});
 on("hintNextBtn", "click", nextHint);
 on("browseQuestionsBtn", "click", openBrowseModal);
 on("closeBrowseBtn", "click", closeBrowseModal);

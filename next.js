@@ -64,8 +64,7 @@ function reviewSteps(offset) {
 
 function monthSteps(offset) {
   return [
-    { text: "「分析」タブで、動けた日と動けなかった日の違いを見る", act: ["分析を開く", () => openTabTop("analysis")] },
-    { text: "「目標」タブを開く", act: ["目標を開く", () => openGoalAt(0, 0)] },
+    { text: "「目標」の「この1か月の分析」を見て[確認した ✓]を押す", act: ["分析を開く", openMonthAnalysis] },
     { text: "今月の目標の状態(未着手・途中・達成・やめた)を付ける" },
     { text: "取り組んでいることを「伸ばす/維持/捨てる/今ではない」に分ける(1年の目標に照らす)", act: ["分ける欄を開く", openSortField] },
     { text: `${offset > 0 ? "来月" : "今月"}の目標を書き、どの1年の目標のためかを選ぶ`, act: [offset > 0 ? "来月を開く" : "今月を開く", () => openGoalAt(offset, 0)] },
@@ -81,6 +80,22 @@ function yearSteps(offset) {
     { text: "その年に捨てるものを書く" },
     { text: "1年の目標を書き、どの5年後の目標のためかを選ぶ" },
     { text: "「保存」を押す" },
+  ];
+}
+
+function anaWeekSteps(offset) {
+  return [
+    { text: `「振り返り」の「比べる」「見つける」を見る(${offset < 0 ? "先週" : "今週"})`, act: ["分析を開く", () => openWeekAnalysis(offset)] },
+    { text: "動けた日の条件や、よく出る言葉に気づいたら書いておく" },
+    { text: "「見つける」の下の[確認した ✓]を押す" },
+  ];
+}
+
+function anaMonthSteps() {
+  return [
+    { text: "「目標」の「この1か月の分析」を見る", act: ["分析を開く", openMonthAnalysis] },
+    { text: "くわしく見たいときは[期間を変えてくわしく]を押す" },
+    { text: "[確認した ✓]を押す" },
   ];
 }
 
@@ -117,6 +132,134 @@ function openSortField() {
     const el = document.getElementById("glSort");
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   }, 100);
+}
+
+// ---------- 分析(週・月)を見せる・確認する ----------
+
+// 作業の役割 → 一番上の1行に付ける名前 と 光らせる木の段
+const ROLE_LABEL = { diary: "今日・日記", review: "週・振り返り", goal: "月・目標", year: "年・目標", other: "お知らせ" };
+const ROLE_ROW = { diary: "day", review: "week", goal: "month", year: "year" };
+
+function scrollToEl(id) {
+  setTimeout(() => {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 150);
+}
+
+// 振り返りの「比べる」まで移る
+function openWeekAnalysis(offset) {
+  openReviewAt(offset);
+  scrollToEl("rvMarks");
+}
+
+// 目標の「この1か月の分析」まで移る
+function openMonthAnalysis() {
+  openGoalAt(0, 0);
+  scrollToEl("glAnMonth");
+}
+
+// [確認した ✓] を押した: その作業を終わりにする(光が止まり、一番上の1行も次へ)
+function confirmAnalysis(id) {
+  const s = nextState();
+  s.done[id] = todayStr();
+  delete s.step[id];
+  saveNextState(s);
+  nextTasks = nextTasks.filter((x) => x.id !== id);
+  if (typeof playSaveSound === "function") playSaveSound();
+  renderNext();
+}
+
+function confirmButtonHtml(id) {
+  const doneDay = nextState().done[id];
+  return doneDay
+    ? `<button type="button" class="an-ok done" disabled>確認済み ✓(${Number(doneDay.slice(5, 7))}/${Number(doneDay.slice(8))})</button>`
+    : `<button type="button" class="an-ok" data-an-ok="${escapeHtml(id)}">確認した ✓</button>`;
+}
+
+function bindConfirm(box) {
+  box.querySelectorAll("[data-an-ok]").forEach((b) => b.addEventListener("click", () => confirmAnalysis(b.dataset.anOk)));
+}
+
+// 月の分析の対象: 25日からはその月、それより前は先月(1日〜月末。今月なら今日まで)
+function analysisMonthKey() {
+  const now = new Date();
+  return now.getDate() >= 25 ? monthKeyOf(now) : monthKeyOf(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+}
+
+// 動けた日・動けなかった日の平均の睡眠と、多い体調
+function actSummary(days, act) {
+  const list = days.filter((d) => d.act === act);
+  if (!list.length) return null;
+  const sl = list.map((d) => Number(d.sleep)).filter((n) => n > 0);
+  const avg = sl.length ? (sl.reduce((a, b) => a + b, 0) / sl.length).toFixed(1) + "h" : "記録なし";
+  const conds = {};
+  list.forEach((d) => d.cond && (conds[d.cond] = (conds[d.cond] || 0) + 1));
+  const top = Object.entries(conds).sort((a, b) => b[1] - a[1])[0];
+  return { n: list.length, sleep: avg, cond: top ? top[0] : "" };
+}
+
+// 振り返り(週)と目標(月)の確認ボタン・月の分析の中身を出す
+async function renderAnalysisBoxes() {
+  // 週: 振り返りで開いている週
+  const wBox = document.getElementById("rvAnConfirm");
+  if (wBox && typeof reviewWeek !== "undefined" && reviewWeek) {
+    wBox.innerHTML = `<span class="snippet">「比べる」「見つける」を見たら押す</span>` + confirmButtonHtml("anaw-" + reviewWeek.key);
+    bindConfirm(wBox);
+  }
+  // 月: この1か月の分析
+  const mBox = document.getElementById("glAnMonth");
+  if (!mBox || !hasSettings(loadSettings())) return;
+  const mk = analysisMonthKey();
+  const [y, m] = mk.split("-").map(Number);
+  const start = new Date(y, m - 1, 1);
+  const end = new Date(Math.min(new Date(y, m, 0), new Date()));
+  let html = `<div class="an-h">この1か月の分析(${m}/1〜${end.getMonth() + 1}/${end.getDate()})</div>`;
+  try {
+    const content = await loadDiary(false);
+    const days = daysInRange(content, start, end);
+    if (!days.length) {
+      html += `<div class="snippet">この期間の日記はありません</div>`;
+    } else {
+      const words = countWords(days.map((d) => d.text)).slice(0, 5);
+      html += `<div>日記 ${days.length}日分</div>`;
+      html += `<div>よく出た言葉: ${words.length ? words.map(([w, n]) => `${escapeHtml(w)} ${n}日`).join("・") : "まだありません"}</div>`;
+      const g = actSummary(days, "動けた");
+      const b = actSummary(days, "動けなかった");
+      if (g || b) {
+        const t = (x, label) => (x ? `${label} ${x.n}日(睡眠 ${x.sleep}${x.cond ? "・体調 " + escapeHtml(x.cond) : ""})` : `${label} 0日`);
+        html += `<div>${t(g, "動けた")} ／ ${t(b, "動けなかった")}</div>`;
+      } else {
+        html += `<div class="snippet">「今日は動けた？」の記録がまだありません</div>`;
+      }
+    }
+  } catch (e) {
+    html += `<div class="snippet">読み込めませんでした(${escapeHtml(e.message)})</div>`;
+  }
+  html += `<div class="an-confirm"><button type="button" class="reroll" id="anMoreBtn">期間を変えてくわしく</button>${confirmButtonHtml("anam-" + mk)}</div>`;
+  mBox.innerHTML = html;
+  bindConfirm(mBox);
+  document.getElementById("anMoreBtn").addEventListener("click", () => openTabTop("analysis"));
+}
+
+// 今日やること(やり忘れも)がある段を光らせ、右に「今日やる」の札を出す
+function renderTreePulse() {
+  const today = todayStr();
+  document.querySelectorAll("#goalChain .chain-node[data-go]").forEach((b) => {
+    const due = nextTasks.filter((t) => ROLE_ROW[t.role] === b.dataset.go && t.due <= today);
+    b.classList.toggle("pulse", due.length > 0);
+    let tag = b.querySelector(".tree-tag");
+    if (due.length) {
+      if (!tag) {
+        tag = document.createElement("span");
+        tag.className = "tree-tag";
+        b.appendChild(tag);
+      }
+      tag.textContent = due.some((t) => t.due < today) ? "やり忘れ" : "今日やる";
+    } else if (tag) {
+      tag.remove();
+    }
+  });
 }
 
 // ---------- 今やるべき作業を集める ----------
@@ -171,10 +314,10 @@ async function collectNextTasks() {
     const yest = addDays(today, -1);
     // 昨日の分は、日記を書きはじめた後だけ出す(はじめて使う日に出さない)
     if (dates.length && !dates.includes(yest) && dates.some((d) => d < yest)) {
-      add({ id: "diary-" + yest, due: yest, prio: 3, when: "毎日", title: "昨日の日記を書く", steps: diarySteps(yest) });
+      add({ id: "diary-" + yest, due: yest, prio: 3, role: "diary", when: "毎日", title: "昨日の日記を書く", steps: diarySteps(yest) });
     }
     if (!dates.includes(today)) {
-      add({ id: "diary-" + today, due: today, prio: 3, when: "毎日", title: "今日の日記を書く", steps: diarySteps(today) });
+      add({ id: "diary-" + today, due: today, prio: 3, role: "diary", when: "毎日", title: "今日の日記を書く", steps: diarySteps(today) });
     }
   }
 
@@ -184,11 +327,24 @@ async function collectNextTasks() {
   const rvWhen = `毎週 ${WEEK_JA[preDow]}${WEEK_JA[endDow]}`;
   // 実行日(due)は「振り返る曜日」の日。その日は「今日すること」として出る
   if (!rvLast.content) {
-    add({ id: "review-" + lastWeek.key, due: dateKey(lastWeek.end), prio: 2, when: rvWhen, title: `先週の振り返り(${md2(lastWeek.start)}〜${md2(lastWeek.end)})`, steps: reviewSteps(-1) });
+    add({ id: "review-" + lastWeek.key, due: dateKey(lastWeek.end), prio: 2, role: "review", when: rvWhen, title: `先週の振り返り(${md2(lastWeek.start)}〜${md2(lastWeek.end)})`, steps: reviewSteps(-1) });
   }
   const dow = now.getDay(); // 0=日 6=土
   if (!rvThis.content && (dow === endDow || dow === preDow)) {
-    add({ id: "review-" + thisWeek.key, due: dateKey(thisWeek.end), prio: 2, when: rvWhen, title: "今週の振り返り", steps: reviewSteps(0) });
+    add({ id: "review-" + thisWeek.key, due: dateKey(thisWeek.end), prio: 2, role: "review", when: rvWhen, title: "今週の振り返り", steps: reviewSteps(0) });
+  }
+
+  // 2b. 週の分析: 振り返る曜日から出す。先週の分も、確認するまで残す
+  add({ id: "anaw-" + lastWeek.key, due: dateKey(lastWeek.end), prio: 2, role: "review", when: rvWhen, title: `先週の分析を見る(${md2(lastWeek.start)}〜${md2(lastWeek.end)})`, steps: anaWeekSteps(-1) });
+  if (dow === endDow) {
+    add({ id: "anaw-" + thisWeek.key, due: dateKey(thisWeek.end), prio: 2, role: "review", when: rvWhen, title: "週の分析を見る(比べる・見つける)", steps: anaWeekSteps(0) });
+  }
+
+  // 2c. 月の分析: 25日から出す。過ぎた月の分も、確認するまで残す
+  {
+    const day = now.getDate();
+    const mk = day >= 25 ? monthKeyOf(now) : monthKeyOf(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+    add({ id: "anam-" + mk, due: `${mk}-25`, prio: 0, role: "goal", when: "毎月 25日〜", title: `この1か月の分析を見る(${Number(mk.slice(5))}月)`, steps: anaMonthSteps() });
   }
 
   // 3. 月の見直し・4. 年の書き直し(目標が読めたときだけ)
@@ -206,23 +362,23 @@ async function collectNextTasks() {
     const day = now.getDate();
     const thisM = monthKeyOf(now);
     const nextM = monthKeyOf(new Date(y, m + 1, 1));
-    if (day >= 25 && !goalsFilled((months[nextM] || {}).goals)) {
-      add({ id: "month-" + nextM, due: `${thisM}-25`, prio: 1, when: "毎月 25日〜", title: "今月の見直し(来月の目標を決める)", steps: monthSteps(1) });
+    if (day >= 25) {
+      add({ id: "month-" + nextM, due: `${thisM}-25`, prio: 1, role: "goal", when: "毎月 25日〜", title: "今月の見直し(来月の目標を決める)", steps: monthSteps(1) });
     } else if (day <= 7 && !goalsFilled((months[thisM] || {}).goals)) {
-      add({ id: "month-" + thisM, due: `${thisM}-01`, prio: 1, when: "毎月 1〜7日", title: "今月の目標を決める", steps: monthSteps(0) });
+      add({ id: "month-" + thisM, due: `${thisM}-01`, prio: 1, role: "goal", when: "毎月 1〜7日", title: "今月の目標を決める", steps: monthSteps(0) });
     }
     const hasYear = (k) => years[k] && String(years[k].goals || "").trim();
     if (m === 11 && day >= 20 && !hasYear(String(y + 1))) {
-      add({ id: "year-" + (y + 1), due: `${y}-12-20`, prio: 0, when: "毎年 12/20〜", title: "目標の見直し(5年後・10年後)(来年の目標)", steps: yearSteps(1) });
+      add({ id: "year-" + (y + 1), due: `${y}-12-20`, prio: 0, role: "year", when: "毎年 12/20〜", title: "目標の見直し(5年後・10年後)(来年の目標)", steps: yearSteps(1) });
     } else if (m === 0 && !hasYear(String(y))) {
-      add({ id: "year-" + y, due: `${y}-01-01`, prio: 0, when: "毎年 1月", title: "目標の見直し(5年後・10年後)(今年の目標)", steps: yearSteps(0) });
+      add({ id: "year-" + y, due: `${y}-01-01`, prio: 0, role: "year", when: "毎年 1月", title: "目標の見直し(5年後・10年後)(今年の目標)", steps: yearSteps(0) });
     }
   }
 
   // 5. 規格外さん巡回(毎月1日から7日まで)
   if (now.getDate() <= 7) {
     const k = monthKeyOf(now);
-    add({ id: "patrol-" + k, due: `${k}-01`, prio: 4, when: "毎月 1〜7日", title: "規格外さん巡回", steps: patrolSteps() });
+    add({ id: "patrol-" + k, due: `${k}-01`, prio: 4, role: "other", when: "毎月 1〜7日", title: "規格外さん巡回", steps: patrolSteps() });
   }
 
   // 5b. 毎朝の巡回(X・note)が、今日まだ動いていない(朝の3回が終わる 7:45 を過ぎたら出す)
@@ -232,6 +388,7 @@ async function collectNextTasks() {
       id: "patrolmiss-" + today,
       due: today,
       prio: -1,
+      role: "other",
       when: "毎朝 6〜7時",
       title: `今日の巡回がまだです(${miss})`,
       steps: [
@@ -252,6 +409,7 @@ async function collectNextTasks() {
       id: "fb-" + unread.name,
       due: m ? m[0] : today,
       prio: 5,
+      role: "other",
       when: "毎晩 22時",
       title: "Claudeのチェックが届きました",
       steps: [
@@ -461,6 +619,8 @@ function bindNextFoot(box) {
 function renderNext() {
   const box = document.getElementById("nextCard");
   if (!box) return;
+  renderTreePulse();
+  renderAnalysisBoxes();
   const t = nextTasks[0];
   if (!t) {
     box.className = "card next-card none";
@@ -474,7 +634,8 @@ function renderNext() {
   const doneCount = Math.min(st.step[t.id] || 0, t.steps.length);
   const rest = nextTasks.length - 1;
   const today = todayStr();
-  const label = t.due === today ? "今日すること" : t.due < today ? "次にやること(やり忘れ)" : "次にやること";
+  const when = t.due === today ? "今日すること" : t.due < today ? "やり忘れ" : "次にやること";
+  const label = `${ROLE_LABEL[t.role] || "お知らせ"} / ${when}`;
   let html =
     `<button class="next-head" id="nextHeadBtn" aria-expanded="${nextOpen}">` +
     `<span class="next-label"><span>${label}</span>${rest ? `<span class="next-rest">ほか${rest}つ</span>` : ""}</span>` +

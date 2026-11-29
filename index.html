@@ -379,6 +379,12 @@
   .tree-tag { font-size: 0.72rem; font-weight: 800; white-space: nowrap; border: 1.5px solid currentColor; border-radius: 999px; padding: 1px 8px; }
   .chain-node.pulse .tree-go { display: none; }
   /* 10年後・5年後は目標の画面のときだけ出す */
+  .chain-full { display: none; }
+  :root[data-tab="goal"] .chain-short { display: none; }
+  :root[data-tab="goal"] .chain-full { display: block; }
+  .chain-full small { font-size: 0.75rem; font-weight: 600; opacity: 0.85; }
+  .chain-warn { color: #b8481a; }
+  :root[data-tab="goal"] .chain-node[data-for="goal"] .chain-warn { color: #ffd5c2; }
   .tree-far { display: none; }
   :root[data-tab="goal"] .tree-far { display: grid; }
   /* 今日やる段: 濃い色と薄い色(背景と文字)が入れ替わるように光る */
@@ -1017,8 +1023,6 @@
       <div class="step-head">振り返る</div>
       <!-- この1か月の分析(言葉・動けた日の条件)。見たら[確認した ✓] -->
       <div class="an-month" id="glAnMonth"></div>
-      <label class="field-label rv-sub">1年の目標ごとの進み具合</label>
-      <div id="glMonthRollup" class="gl-roll"></div>
       <label class="field-label rv-sub">できた理由・できなかった理由</label>
       <textarea id="glMonthMemo" style="min-height:70px;"></textarea>
       <!-- 取り組んでいることを4つに分ける(1年の目標に照らす) -->
@@ -1199,13 +1203,13 @@
   </div>
 </div>
 
-<script src="questions.js?v=20261129j"></script>
-<script src="jma-weather.js?v=20261129j"></script>
-<script src="app.js?v=20261129j"></script>
-<script src="review.js?v=20261129j"></script>
-<script src="goal.js?v=20261129j"></script>
-<script src="analysis.js?v=20261129j"></script>
-<script src="next.js?v=20261129j"></script>
-<script src="sound.js?v=20261129j"></script>
+<script src="questions.js?v=20261129k"></script>
+<script src="jma-weather.js?v=20261129k"></script>
+<script src="app.js?v=20261129k"></script>
+<script src="review.js?v=20261129k"></script>
+<script src="goal.js?v=20261129k"></script>
+<script src="analysis.js?v=20261129k"></script>
+<script src="next.js?v=20261129k"></script>
+<script src="sound.js?v=20261129k"></script>
 </body>
 </html>

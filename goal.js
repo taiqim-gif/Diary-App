@@ -269,30 +269,9 @@ function renderGoalTree() {
 }
 
 // 月末の振り返り: 1年の目標ごとに、その月の目標の結果を並べる
+// 進み具合は上の木(年・月の段)にまとめた。前の呼び出し元のために残し、木を描き直す
 function renderMonthRollup() {
-  const el = document.getElementById("glMonthRollup");
-  if (!el || !goalData) return;
-  const mKey = goalMonthKey();
-  const yKey = mKey.slice(0, 4);
-  const yGoals = linesOf(goalData.years[yKey] && goalData.years[yKey].goals);
-  const m = goalData.months[mKey];
-  const goals = ((m && m.goals) || []).filter((g) => String(g.text || "").trim());
-  if (!goals.length) {
-    el.innerHTML = "<p class='snippet' style='margin:0;'>この月の目標はまだありません</p>";
-    return;
-  }
-  const item = (g) => `<div class="gl-ri">・${escapeHtml(g.text)} [${escapeHtml(g.state || "未着手")}]</div>`;
-  let html = "";
-  yGoals.forEach((yg) => {
-    const list = goals.filter((g) => (g.for || "") === yg);
-    const done = list.filter((g) => g.state === "達成").length;
-    html += `<div class="gl-rg"><div class="gl-rh">${escapeHtml(yg)} <span class="snippet">達成 ${done}/${list.length}</span></div>`;
-    html += list.length ? list.map(item).join("") : `<div class="gl-ri snippet">この月は取り組みなし</div>`;
-    html += "</div>";
-  });
-  const other = goals.filter((g) => !yGoals.includes(g.for || ""));
-  if (other.length) html += `<div class="gl-rg"><div class="gl-rh">つながり未選択</div>${other.map(item).join("")}</div>`;
-  el.innerHTML = html;
+  renderGoalChain();
 }
 
 // 1年の目標の行ごとに「どの5年後の目標のためか」を選ぶ欄と、進み具合を出す
@@ -354,6 +333,7 @@ function renderGoalChain() {
     yk.innerHTML = t.includes("・") ? `${escapeHtml(t.split("・")[0])}<small>・${escapeHtml(t.split("・")[1])}</small>` : "年";
   }
   setChain("chainMonth", monthGoalsText(nowKey), "未定");
+  addChainDetail(nowKey); // 年・月の段に、目標の画面でだけ見える達成数・状態を足す
   const week = items.find((x) => x.kind === "week");
   setChain("chainWeek", week && week.text, "未定");
   const day = items.filter((x) => x.kind === "prev").map((x) => x.text).join(" ／ ");
@@ -361,6 +341,32 @@ function renderGoalChain() {
   // 10年後・5年後(目標の画面のときだけ見える段)
   setChain("chain10", linesOf(goalData.goal10).join(" ／ "), "未定");
   setChain("chain5", linesOf(goalData.goal5).join(" ／ "), "未定");
+}
+
+// 目標の画面のときだけ、年の段に達成数、月の段に状態を足す(ほかの画面では CSS で隠す)
+function addChainDetail(nowKey) {
+  const yKey = nowKey.slice(0, 4);
+  const yGoals = linesOf(goalData.years[yKey] && goalData.years[yKey].goals);
+  const yEl = document.getElementById("chainYear");
+  if (yEl && yGoals.length) {
+    yEl.innerHTML =
+      `<span class="chain-short">${escapeHtml(yGoals.join(" ／ "))}</span>` +
+      yGoals.map((yg) => {
+        const p = yearProgress(yKey, yg);
+        return `<span class="chain-full">${escapeHtml(yg)} <small>達成 ${p.done}/${p.all}</small></span>`;
+      }).join("");
+  }
+  const m = goalData.months[nowKey];
+  const goals = ((m && m.goals) || []).filter((g) => String(g.text || "").trim());
+  const mEl = document.getElementById("chainMonth");
+  if (mEl && goals.length) {
+    mEl.innerHTML =
+      `<span class="chain-short">${escapeHtml(goals.map((g) => g.text.trim()).join(" ／ "))}</span>` +
+      goals.map((g) => {
+        const linked = g.for && yGoals.includes(g.for);
+        return `<span class="chain-full">・${escapeHtml(g.text.trim())} <small>[${escapeHtml(g.state || "未着手")}]</small>${linked ? "" : ` <small class="chain-warn">⚠ 1年の目標を選んでいない</small>`}</span>`;
+      }).join("");
+  }
 }
 
 // 大きな目標(5年後〜30年後・あり方)を開いて、そこまでずらす

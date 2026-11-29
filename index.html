@@ -196,9 +196,15 @@
   .next-rest { font-weight: 600; }
   .next-title { font-size: 1.05rem; font-weight: 800; }
   .next-prog { font-size: 0.78rem; opacity: 0.9; }
-  /* 実行日が今日の作業(一番上以外)の名前 */
-  .next-today { font-size: 0.85rem; font-weight: 700; }
-  .next-when.next-when-today { background: #c0392b; color: #fff; }
+  /* タイトルと手順の数(0/7 ▼)を1行に */
+  .next-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .next-row .next-prog { flex: none; }
+  /* 下の1行「次 12/5(土) 振り返り ・ 巡回 ✓」(押すと開く／閉じる) */
+  .next-foot { display: flex; justify-content: space-between; gap: 8px; width: 100%; margin: 0; padding: 6px 14px 8px; background: none; border: none; border-top: 1px dashed var(--border); font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--accent); text-align: left; cursor: pointer; }
+  .next-card.none .next-foot { padding: 6px 0 0; margin-top: 6px; }
+  .next-card.none .next-xp-in { padding: 4px 0 0; }
+  .next-none-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .next-q-today { margin-right: 6px; }
   .next-none { font-size: 0.9rem; color: var(--muted); }
   /* いつの作業かの札(例: 毎週 土日) */
   .next-when {
@@ -1141,13 +1147,13 @@
   </div>
 </div>
 
-<script src="questions.js?v=20261129d"></script>
-<script src="jma-weather.js?v=20261129d"></script>
-<script src="app.js?v=20261129d"></script>
-<script src="review.js?v=20261129d"></script>
-<script src="goal.js?v=20261129d"></script>
-<script src="analysis.js?v=20261129d"></script>
-<script src="next.js?v=20261129d"></script>
-<script src="sound.js?v=20261129d"></script>
+<script src="questions.js?v=20261129e"></script>
+<script src="jma-weather.js?v=20261129e"></script>
+<script src="app.js?v=20261129e"></script>
+<script src="review.js?v=20261129e"></script>
+<script src="goal.js?v=20261129e"></script>
+<script src="analysis.js?v=20261129e"></script>
+<script src="next.js?v=20261129e"></script>
+<script src="sound.js?v=20261129e"></script>
 </body>
 </html>

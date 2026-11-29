@@ -405,14 +405,42 @@ async function openPatrolReader(kind) {
   body.innerHTML = h;
 }
 
-// 「次は 11/28(土) 週の振り返り」の文字を作る
+// 下の1行「次 12/5(土) 振り返り ・ 朝の巡回 ✓」の文字を作る
 function nextScheduleText() {
   const n = nextScheduled();
   const md = `${n.date.getMonth() + 1}/${n.date.getDate()}(${WEEK_JA[n.date.getDay()]})`;
-  return `次の予定: ${md} ${n.title}`;
+  const title = n.title.replace(/^週の/, "").replace(/\(.*\)$/, "").replace("規格外さん巡回", "月の巡回");
+  const mark = patrolMark();
+  return `次 ${md} ${title}${mark ? ` ・ 朝の巡回 ${mark}` : ""}`;
+}
+
+// 巡回の印: 動いていれば ✓、止まった・抜けたら ⚠。記録が読めなければ ""
+function patrolMark() {
+  const list = [xPatrol, notePatrol].filter((p) => p);
+  if (!list.length) return "";
+  const bad = list.some((p) => p.last_status && !String(p.last_status).startsWith("ok"));
+  if (bad || patrolMissing(new Date(), todayStr())) return "⚠";
+  return "✓";
 }
 
 // ---------- 画面 ----------
+
+// 下の1行(押すと開く／閉じる)と、開いているときだけ出す巡回のくわしい行
+function nextFootHtml() {
+  let h =
+    `<button type="button" class="next-foot" id="nextFootBtn">` +
+    `<span>${escapeHtml(nextScheduleText())}</span><span class="next-close">${nextOpen ? "▲" : "▼"}</span></button>`;
+  if (nextOpen) h += patrolRowsHtml("next-xp-in");
+  return h;
+}
+
+function bindNextFoot(box) {
+  bindPatrolButtons(box);
+  document.getElementById("nextFootBtn").addEventListener("click", () => {
+    nextOpen = !nextOpen;
+    renderNext();
+  });
+}
 
 function renderNext() {
   const box = document.getElementById("nextCard");
@@ -421,25 +449,21 @@ function renderNext() {
   if (!t) {
     box.className = "card next-card none";
     box.innerHTML =
-      `<div class="next-label">次にやること</div><div class="next-none">今はありません ✓</div>` +
-      `<div class="next-sched">${escapeHtml(nextScheduleText())}</div>` +
-      patrolRowsHtml("");
-    bindPatrolButtons(box);
+      `<div class="next-none-row"><span class="next-label">次にやること</span><span class="next-none">今はありません ✓</span></div>` +
+      nextFootHtml();
+    bindNextFoot(box);
     return;
   }
   const st = nextState();
   const doneCount = Math.min(st.step[t.id] || 0, t.steps.length);
   const rest = nextTasks.length - 1;
   const today = todayStr();
-  // 実行日が今日のもの(一番上以外)は、見出しの下に「今日すること」として名前を出す
-  const todayOthers = nextTasks.slice(1).filter((q) => q.due === today);
   const label = t.due === today ? "今日すること" : t.due < today ? "次にやること(やり忘れ)" : "次にやること";
   let html =
     `<button class="next-head" id="nextHeadBtn" aria-expanded="${nextOpen}">` +
-    `<span class="next-label">${label}${rest ? `<span class="next-rest">次の次にやること(${rest}つ)</span>` : ""}</span>` +
-    `<span class="next-title">${t.when ? `<span class="next-when">${escapeHtml(t.when)}</span>` : ""}${escapeHtml(t.title)}</span>` +
-    (todayOthers.length ? `<span class="next-today">今日すること: ${escapeHtml(todayOthers.map((q) => q.title).join("・"))}</span>` : "") +
-    `<span class="next-prog">手順 ${doneCount}/${t.steps.length}　${nextOpen ? "▲ とじる" : "▼ タップで手順"}</span>` +
+    `<span class="next-label"><span>${label}</span>${rest ? `<span class="next-rest">ほか${rest}つ</span>` : ""}</span>` +
+    `<span class="next-row"><span class="next-title">${escapeHtml(t.title)}</span>` +
+    `<span class="next-prog">${doneCount}/${t.steps.length} ${nextOpen ? "▲" : "▼"}</span></span>` +
     `</button>`;
   if (nextOpen) {
     html += `<ol class="next-steps">`;
@@ -456,31 +480,22 @@ function renderNext() {
     html += `</ol>`;
     if (left > 0) html += `<div class="next-left">このあと ${left} 手順</div>`;
     if (doneCount > 0) html += `<button class="next-back" id="nextBackBtn">1つ戻す</button>`;
-    // 次の次にやること(待っている作業の一覧)
+    // ほかにやること(待っている作業の一覧)。実行日が今日のものは頭に「今日」
     if (rest) {
-      html += `<div class="next-queue"><div class="next-queue-h">次の次にやること(${rest}つ)</div><ul>`;
+      html += `<div class="next-queue"><div class="next-queue-h">ほかにやること(${rest}つ)</div><ul>`;
       nextTasks.slice(1).forEach((q) => {
-        html += `<li>${q.due === today ? `<span class="next-when next-when-today">今日</span>` : q.when ? `<span class="next-when">${escapeHtml(q.when)}</span>` : ""}${escapeHtml(q.title)}</li>`;
+        html += `<li>${q.due === today ? `<b class="next-q-today">今日</b>` : ""}${escapeHtml(q.title)}</li>`;
       });
       html += `</ul></div>`;
     }
   }
-  html += nextOpen
-    ? `<button type="button" class="next-sched next-sched-in next-sched-btn" id="nextSchedBtn"><span>${escapeHtml(nextScheduleText())}</span><span class="next-close">▲ 閉じる</span></button>`
-    : `<div class="next-sched next-sched-in">${escapeHtml(nextScheduleText())}</div>`;
-  html += patrolRowsHtml("next-xp-in");
+  html += nextFootHtml();
   box.className = "card next-card";
   box.innerHTML = html;
-  bindPatrolButtons(box);
+  bindNextFoot(box);
 
   document.getElementById("nextHeadBtn").addEventListener("click", () => {
     nextOpen = !nextOpen;
-    renderNext();
-  });
-  // 一番下の「次の予定」を押しても閉じられる(上まで戻らなくてよい)
-  const schedBtn = document.getElementById("nextSchedBtn");
-  if (schedBtn) schedBtn.addEventListener("click", () => {
-    nextOpen = false;
     renderNext();
   });
   const cur = t.steps[doneCount];

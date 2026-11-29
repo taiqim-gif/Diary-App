@@ -702,6 +702,10 @@
   .gl-roll .gl-rg:first-child { border-top: none; }
   .gl-roll .gl-rh { font-weight: 700; }
   .gl-roll .gl-ri { padding-left: 1em; }
+  /* 取り組んでいることを分ける(見出しを左、書く欄を右) */
+  .gl-sort-row { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 6px; }
+  .gl-sort-row span { flex: 0 0 5.6em; font-size: 0.88rem; white-space: nowrap; font-weight: 700; padding-top: 8px; }
+  .gl-sort-row textarea { flex: 1; min-width: 0; min-height: 44px; margin: 0; }
   /* 分析タブ */
   .an-word {
     display: flex;
@@ -978,6 +982,14 @@
       <div id="glMonthRollup" class="gl-roll"></div>
       <label class="field-label rv-sub">できた理由・できなかった理由</label>
       <textarea id="glMonthMemo" style="min-height:70px;"></textarea>
+      <!-- 取り組んでいることを4つに分ける(1年の目標に照らす) -->
+      <label class="field-label rv-sub" id="glSort">取り組んでいることを分ける <span class="snippet">1年の目標に照らして</span></label>
+      <div class="gl-sort">
+        <label class="gl-sort-row"><span>伸ばす</span><textarea id="glSortGrow" placeholder="もっと力を入れること"></textarea></label>
+        <label class="gl-sort-row"><span>維持</span><textarea id="glSortKeep" placeholder="今のまま続けること"></textarea></label>
+        <label class="gl-sort-row"><span>捨てる</span><textarea id="glSortDrop" placeholder="やめること"></textarea></label>
+        <label class="gl-sort-row"><span>今ではない</span><textarea id="glSortLater" placeholder="あとに回すこと"></textarea></label>
+      </div>
     </div>
 
     <div class="card">
@@ -1147,13 +1159,13 @@
   </div>
 </div>
 
-<script src="questions.js?v=20261129e"></script>
-<script src="jma-weather.js?v=20261129e"></script>
-<script src="app.js?v=20261129e"></script>
-<script src="review.js?v=20261129e"></script>
-<script src="goal.js?v=20261129e"></script>
-<script src="analysis.js?v=20261129e"></script>
-<script src="next.js?v=20261129e"></script>
-<script src="sound.js?v=20261129e"></script>
+<script src="questions.js?v=20261129f"></script>
+<script src="jma-weather.js?v=20261129f"></script>
+<script src="app.js?v=20261129f"></script>
+<script src="review.js?v=20261129f"></script>
+<script src="goal.js?v=20261129f"></script>
+<script src="analysis.js?v=20261129f"></script>
+<script src="next.js?v=20261129f"></script>
+<script src="sound.js?v=20261129f"></script>
 </body>
 </html>

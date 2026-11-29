@@ -60,7 +60,7 @@ function monthSteps(offset) {
     { text: "「分析」タブで、動けた日と動けなかった日の違いを見る", act: ["分析を開く", () => openTabTop("analysis")] },
     { text: "「目標」タブを開く", act: ["目標を開く", () => openGoalAt(0, 0)] },
     { text: "今月の目標の状態(未着手・途中・達成・やめた)を付ける" },
-    { text: "取り組んでいることを「伸ばす/維持/捨てる/今ではない」に分ける(1年の目標に照らす)" },
+    { text: "取り組んでいることを「伸ばす/維持/捨てる/今ではない」に分ける(1年の目標に照らす)", act: ["分ける欄を開く", openSortField] },
     { text: `${offset > 0 ? "来月" : "今月"}の目標を書き、どの1年の目標のためかを選ぶ`, act: [offset > 0 ? "来月を開く" : "今月を開く", () => openGoalAt(offset, 0)] },
     { text: "「保存」を押す" },
   ];
@@ -101,6 +101,15 @@ function openGoalAt(monthOffset, yearOffset) {
   if (typeof goalMonthOffset !== "undefined") goalMonthOffset = monthOffset;
   if (typeof goalYearOffset !== "undefined") goalYearOffset = yearOffset;
   openTabTop("goal");
+}
+
+// 目標タブの今月を開き、「取り組んでいることを分ける」欄までずらす
+function openSortField() {
+  openGoalAt(0, 0);
+  setTimeout(() => {
+    const el = document.getElementById("glSort");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 100);
 }
 
 // ---------- 今やるべき作業を集める ----------

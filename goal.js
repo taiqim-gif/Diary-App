@@ -507,6 +507,9 @@ function renderGoalMonth() {
   carry.textContent = `前の月の残り(${left.length}件)を持ち越す`;
 
   document.getElementById("glMonthMemo").value = m.memo || "";
+  // 取り組んでいることの4つの分け方
+  const sort = m.sort || {};
+  SORT_FIELDS.forEach(([id, k]) => (document.getElementById(id).value = sort[k] || ""));
   renderGoalSummary(key, m);
   renderMonthRollup();
 }
@@ -586,6 +589,28 @@ function bindGoalInputs() {
     monthOf(goalMonthKey()).memo = e.target.value;
     saveGoalDraft();
   });
+  // 伸ばす・維持・捨てる・今ではない(goals.json の months[月].sort に入れる)
+  SORT_FIELDS.forEach(([id, k]) =>
+    on(id, "input", (e) => {
+      const m = monthOf(goalMonthKey());
+      m.sort = m.sort || {};
+      m.sort[k] = e.target.value;
+      saveGoalDraft();
+    })
+  );
+}
+
+// 書く欄の id と、保存するときの名前
+const SORT_FIELDS = [
+  ["glSortGrow", "grow"],
+  ["glSortKeep", "keep"],
+  ["glSortDrop", "drop"],
+  ["glSortLater", "later"],
+];
+
+// 4つの欄のどれかに書いてあるか
+function sortFilled(m) {
+  return SORT_FIELDS.some(([, k]) => ((m.sort || {})[k] || "").trim());
 }
 
 // ---------- 保存 ----------
@@ -614,7 +639,8 @@ async function saveGoals() {
     Object.keys(goalData.months).forEach((k) => {
       const m = goalData.months[k];
       m.goals = m.goals.filter((g) => (g.text || "").trim());
-      if (!m.goals.length && !(m.memo || "").trim()) delete goalData.months[k];
+      if (m.sort && !sortFilled(m)) delete m.sort; // 空の分け方は残さない
+      if (!m.goals.length && !(m.memo || "").trim() && !m.sort) delete goalData.months[k];
     });
     Object.keys(goalData.years).forEach((k) => {
       const y = goalData.years[k];

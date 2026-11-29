@@ -166,12 +166,13 @@ async function collectNextTasks() {
   const endDow = weekEndDow(); // 振り返る曜日(設定)
   const preDow = (endDow + 6) % 7;
   const rvWhen = `毎週 ${WEEK_JA[preDow]}${WEEK_JA[endDow]}`;
+  // 実行日(due)は「振り返る曜日」の日。その日は「今日すること」として出る
   if (!rvLast.content) {
-    add({ id: "review-" + lastWeek.key, due: dateKey(addDaysDate(lastWeek.end, -1)), prio: 2, when: rvWhen, title: `先週の振り返り(${md2(lastWeek.start)}〜${md2(lastWeek.end)})`, steps: reviewSteps(-1) });
+    add({ id: "review-" + lastWeek.key, due: dateKey(lastWeek.end), prio: 2, when: rvWhen, title: `先週の振り返り(${md2(lastWeek.start)}〜${md2(lastWeek.end)})`, steps: reviewSteps(-1) });
   }
   const dow = now.getDay(); // 0=日 6=土
   if (!rvThis.content && (dow === endDow || dow === preDow)) {
-    add({ id: "review-" + thisWeek.key, due: dateKey(addDaysDate(thisWeek.end, -1)), prio: 2, when: rvWhen, title: "今週の振り返り", steps: reviewSteps(0) });
+    add({ id: "review-" + thisWeek.key, due: dateKey(thisWeek.end), prio: 2, when: rvWhen, title: "今週の振り返り", steps: reviewSteps(0) });
   }
 
   // 3. 月の見直し・4. 年の書き直し(目標が読めたときだけ)
@@ -208,6 +209,23 @@ async function collectNextTasks() {
     add({ id: "patrol-" + k, due: `${k}-01`, prio: 4, when: "毎月 1〜7日", title: "規格外さん巡回", steps: patrolSteps() });
   }
 
+  // 5b. 毎朝の巡回(X・note)が、今日まだ動いていない(朝の3回が終わる 7:45 を過ぎたら出す)
+  const miss = patrolMissing(now, today);
+  if (miss) {
+    add({
+      id: "patrolmiss-" + today,
+      due: today,
+      prio: -1,
+      when: "毎朝 6〜7時",
+      title: `今日の巡回がまだです(${miss})`,
+      steps: [
+        { text: "自宅のパソコンの電源を入れる(スリープなら解除する)" },
+        { text: "5分ほど待つ(逃した分が自動で動きます)" },
+        { text: "このアプリを開き直し、下の「X巡回」「note巡回」の最終が今日になったか見る(なれば、この表示は自然に消えます)" },
+      ],
+    });
+  }
+
   // 6. Claudeのチェックが届いた(まだ読んでいないもの)
   const fbFiles = (feedback || []).filter((f) => f.type === "file" && /\.md$/.test(f.name));
   fbFiles.sort((a, b) => (a.name < b.name ? 1 : -1));
@@ -229,6 +247,20 @@ async function collectNextTasks() {
 
   tasks.sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : a.prio - b.prio));
   return tasks;
+}
+
+// 今日の巡回が動いていなければ「最終 11/27」のような文字を返す。動いていれば ""
+// X と note の新しいほうの最終実行で見る。記録が読めないときは出さない
+function patrolMissing(now, today) {
+  if (!xPatrol && !notePatrol) return "";
+  if (now.getHours() * 60 + now.getMinutes() < 7 * 60 + 45) return "";
+  const times = [xPatrol, notePatrol]
+    .map((p) => (p && p.last_run ? new Date(p.last_run) : null))
+    .filter((d) => d && !isNaN(d));
+  if (!times.length) return "最終は不明";
+  const last = new Date(Math.max(...times));
+  if (dateKey(last) === today) return "";
+  return `最終 ${last.getMonth() + 1}/${last.getDate()}`;
 }
 
 function addDaysDate(d, n) {
@@ -261,7 +293,7 @@ function nextScheduled(now = new Date()) {
   const m = now.getMonth();
   const d = now.getDate();
   const list = [];
-  // 振り返り: 次の振り返る曜日(今日がその曜日なら来週)
+  // 振り返り: 次の振り返る曜日(今日がその曜日なら来週。今日の分は「今日すること」に出る)
   const toEnd = ((weekEndDow() - now.getDay() + 7) % 7) || 7;
   list.push({ date: new Date(y, m, d + toEnd), title: "週の振り返り", prio: 2 });
   // 月の見直し: 25日(今日が25日以降なら来月の25日)
@@ -398,10 +430,15 @@ function renderNext() {
   const st = nextState();
   const doneCount = Math.min(st.step[t.id] || 0, t.steps.length);
   const rest = nextTasks.length - 1;
+  const today = todayStr();
+  // 実行日が今日のもの(一番上以外)は、見出しの下に「今日すること」として名前を出す
+  const todayOthers = nextTasks.slice(1).filter((q) => q.due === today);
+  const label = t.due === today ? "今日すること" : t.due < today ? "次にやること(やり忘れ)" : "次にやること";
   let html =
     `<button class="next-head" id="nextHeadBtn" aria-expanded="${nextOpen}">` +
-    `<span class="next-label">次にやること${rest ? `<span class="next-rest">次の次にやること(${rest}つ)</span>` : ""}</span>` +
+    `<span class="next-label">${label}${rest ? `<span class="next-rest">次の次にやること(${rest}つ)</span>` : ""}</span>` +
     `<span class="next-title">${t.when ? `<span class="next-when">${escapeHtml(t.when)}</span>` : ""}${escapeHtml(t.title)}</span>` +
+    (todayOthers.length ? `<span class="next-today">今日すること: ${escapeHtml(todayOthers.map((q) => q.title).join("・"))}</span>` : "") +
     `<span class="next-prog">手順 ${doneCount}/${t.steps.length}　${nextOpen ? "▲ とじる" : "▼ タップで手順"}</span>` +
     `</button>`;
   if (nextOpen) {
@@ -423,7 +460,7 @@ function renderNext() {
     if (rest) {
       html += `<div class="next-queue"><div class="next-queue-h">次の次にやること(${rest}つ)</div><ul>`;
       nextTasks.slice(1).forEach((q) => {
-        html += `<li>${q.when ? `<span class="next-when">${escapeHtml(q.when)}</span>` : ""}${escapeHtml(q.title)}</li>`;
+        html += `<li>${q.due === today ? `<span class="next-when next-when-today">今日</span>` : q.when ? `<span class="next-when">${escapeHtml(q.when)}</span>` : ""}${escapeHtml(q.title)}</li>`;
       });
       html += `</ul></div>`;
     }

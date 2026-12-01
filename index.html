@@ -454,7 +454,9 @@
   .hint-box .cat-label { margin-bottom: 0; background: var(--card); }
   .hint-box .question-text { margin: 4px 0 8px; font-weight: 600; }
   .hint-box textarea { min-height: 56px; background: var(--card); }
-  .hint-btns { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+  /* 「別の質問」「一覧から選ぶ」を1行に収める */
+  .hint-btns { margin-top: 8px; display: flex; gap: 6px; flex-wrap: nowrap; }
+  .hint-btns button.reroll { flex: 1 1 0; min-width: 0; padding: 8px 4px; white-space: nowrap; font-size: 0.8rem; }
   /* 説明が2行になるときは、( )の中を2行目に小さく出す */
   .lbl-sub { display: block; font-size: 0.72rem; font-weight: 600; color: var(--muted); }
   /* 各タブの最後: 次のタブへのつながり */
@@ -479,6 +481,13 @@
   .goal-link .gl-h { font-size: 0.72rem; font-weight: 700; color: var(--accent); }
   .goal-link .gl-row { display: flex; gap: 6px; }
   .goal-link .gl-k { flex: none; font-weight: 700; color: var(--accent); }
+  /* 今月の目標を1目標1行で */
+  .goal-link .gl-list { margin: 0; padding-left: 1.1em; }
+  /* 答え合わせ: 5段階の数字ボタンと、ひとことの欄(コンパクトに) */
+  .score-row { display: flex; gap: 4px; margin-top: 6px; }
+  .score-btn { flex: 1; padding: 6px 0; border: 1px solid var(--border); background: var(--field); border-radius: 8px; font-size: 0.9rem; color: var(--text); }
+  .score-btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #trialCheckList input.trial-note { margin: 6px 0 0; padding: 5px 10px; min-height: 0; } /* 文字は16pxのまま(小さいとiPhoneで拡大されるため) */
   .goal-link .gl-empty { color: var(--muted); }
   .goal-link button { font: inherit; font-size: 0.8rem; border: none; background: none; color: var(--accent); text-decoration: underline; padding: 0; cursor: pointer; }
   /* 設定画面の見出しと閉じるボタン */
@@ -1029,11 +1038,12 @@
 
     <div class="card">
       <div class="step-head">比べる</div>
-      <label class="field-label">動けた日 ↔ 動けなかった日</label>
+      <label class="field-label">動けた日と動けなかった日、何が違った？</label>
+      <p class="snippet" style="margin:0 0 8px;">見る点: 寝た時間・会った人・食べたもの・天気・予定の多さ・読んだもの</p>
       <div id="rvMarks"></div>
       <div id="rvCompare"></div>
-      <label class="field-label rv-sub">違い(会った人・読んだもの・予定)</label>
-      <textarea id="rvDiff"></textarea>
+      <label class="field-label rv-sub">違い</label>
+      <textarea id="rvDiff" placeholder="例: 動けた日は朝に外へ出ていた。動けなかった日は前の夜が遅かった"></textarea>
     </div>
 
     <div class="card">
@@ -1263,13 +1273,13 @@
   </div>
 </div>
 
-<script src="questions.js?v=20261201e"></script>
-<script src="jma-weather.js?v=20261201e"></script>
-<script src="app.js?v=20261201e"></script>
-<script src="review.js?v=20261201e"></script>
-<script src="goal.js?v=20261201e"></script>
-<script src="analysis.js?v=20261201e"></script>
-<script src="next.js?v=20261201e"></script>
-<script src="sound.js?v=20261201e"></script>
+<script src="questions.js?v=20261201f"></script>
+<script src="jma-weather.js?v=20261201f"></script>
+<script src="app.js?v=20261201f"></script>
+<script src="review.js?v=20261201f"></script>
+<script src="goal.js?v=20261201f"></script>
+<script src="analysis.js?v=20261201f"></script>
+<script src="next.js?v=20261201f"></script>
+<script src="sound.js?v=20261201f"></script>
 </body>
 </html>

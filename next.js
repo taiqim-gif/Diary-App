@@ -44,7 +44,7 @@ function diarySteps(dateStr) {
     if (typeof setDiaryMode === "function") setDiaryMode("write"); // 「書く」画面で開く
   }] });
   if (!today) steps.push({ text: `日付を ${dateStr} に変える(翌朝に前日分を書いてよい)` });
-  if (trialItems.length) steps.push({ text: "前の日の「試すこと」に「できた/できなかった」を付ける" });
+  if (trialItems.length) steps.push({ text: "前の日の「試すこと」に1〜5を付ける" });
   steps.push({ text: "「今日は動けた？」を選ぶ" });
   steps.push({ text: "タイトルと本文を書く(書き始めのヒントの質問を使ってもよい)" });
   steps.push({ text: "「試すこと」を1行書く(人に試すこと)" });

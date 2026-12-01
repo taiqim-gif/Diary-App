@@ -80,8 +80,9 @@ function dayInfo(block) {
     moon: pick(/月齢:\s*([\d.]+ [^(（\s]+)/),
     trials: [...text.matchAll(/^- \*\*試すこと:\*\*\s*(.+)$/gm)].map((x) => x[1].trim()),
     act: last(/行動:\s*(動けた|動けなかった)/g), // 日記の「今日は動けた？」
-    trialResult: last(/^- \*\*試すことの結果:\*\*\s*(できた|できなかった)/gm), // 前の日の試すこと
-    weekTrialResult: last(/^- \*\*今週試すことの結果:\*\*\s*(できた|できなかった)/gm),
+    // 前の日の試すこと。5段階は 4・5 →できた、1・2 →できなかった、3 →数えない
+    trialResult: doneWord(last(/^- \*\*試すことの結果:\*\*\s*(できた|できなかった|[1-5])/gm)),
+    weekTrialResult: doneWord(last(/^- \*\*今週試すことの結果:\*\*\s*(できた|できなかった|[1-5])/gm)),
     // 最高気温は「最高0℃」(昔の形)か「0℃/-4℃」の前の数字(新しい形)
     maxTemp: pick(/^- 天気:.*?最高(-?[\d.]+)℃/m) || pick(/^- 天気:[^\n]*?(-?[\d.]+)℃\//m),
   };
@@ -255,6 +256,14 @@ function renderReviewDays() {
   });
 }
 
+// 5段階の数字を「できた/できなかった」に読みかえる(前の形はそのまま)
+function doneWord(v) {
+  if (v === "4" || v === "5") return "できた";
+  if (v === "1" || v === "2") return "できなかった";
+  if (v === "3") return "";
+  return v;
+}
+
 // 3. 動けた日・動けなかった日
 function renderMarks() {
   const el = document.getElementById("rvMarks");
@@ -290,7 +299,13 @@ function renderMarks() {
     arr.length
       ? arr.map((d) => `<li>${escapeHtml(md(d.date))} ${escapeHtml(daySummary(d) || "(記録なし)")}</li>`).join("")
       : "<li class='snippet'>まだ選んでいません</li>";
+  // 片方しかないと比べられないので、そう伝える
+  const oneSide = !group("good").length || !group("bad").length;
+  const note = oneSide
+    ? `<p class="snippet" style="margin:8px 0 0;">両方の日がそろうと比べられます。片方しかない週は書かなくてよい</p>`
+    : "";
   cmp.innerHTML =
+    note +
     `<div class="rv-cmp good"><div class="being-label">◯ 動けた日</div><ul>${list(group("good"))}</ul></div>` +
     `<div class="rv-cmp bad"><div class="being-label">× 動けなかった日</div><ul>${list(group("bad"))}</ul></div>`;
 }

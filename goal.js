@@ -163,7 +163,11 @@ function renderGoalLinks() {
   // 日記「明日へ」: 今月の目標と、今週試すこと
   const week = (typeof trialItems !== "undefined" ? trialItems : []).find((x) => x.kind === "week");
   // 上の段の目標を「↑ 今月: …」の1行で出す(つながりの全体は上の木)
-  let html = linkRow("↑ 今月", monthText, "今月の目標がまだありません。");
+  // 今月の目標は、1目標1行で出す
+  const monthList = monthText ? monthText.split(" ／ ") : [];
+  let html = monthList.length
+    ? `<div class="gl-row"><span class="gl-k">↑ 今月</span><ul class="gl-list">${monthList.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul></div>`
+    : linkRow("↑ 今月", "", "今月の目標がまだありません。");
   if (week) html += linkRow("↑ 今週", week.text, "");
   setLink("linkDiary", html);
 

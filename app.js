@@ -32,7 +32,8 @@ let currentViewDate = null;
 let wx = null; // 天気の部品
 let timeTouched = false; // 日時を手で変えたか
 let dayAct = ""; // 今日は動けたか "動けた" / "動けなかった" / ""
-let trialChecks = {}; // 試すことのチェック 項目のキー → "できた" / "できなかった"
+let trialChecks = {}; // 試すことのチェック 項目のキー → "1"〜"5"(5段階)
+let trialNotes = {}; // 試すことのひとこと 項目のキー → 文
 let trialItems = []; // チェックする「試すこと」 [{ key, kind: "prev"|"week", date, text }]
 let weekTrialCache = {}; // 振り返りのキー → 次の週で試すこと(何度も読みに行かないように)
 
@@ -394,6 +395,7 @@ function saveDraft() {
     sleep: document.getElementById("sleepInput").value,
     act: dayAct,
     checks: trialChecks,
+    notes: trialNotes,
     hint,
   };
   lsSet(DRAFT_KEY, JSON.stringify(draft));
@@ -415,6 +417,12 @@ function restoreDraft() {
   document.getElementById("sleepInput").value = d.sleep || "";
   dayAct = d.act || "";
   trialChecks = d.checks || {};
+  // 前の形(できた/できなかった)の下書きは、5と1に読みかえる
+  Object.keys(trialChecks).forEach((k) => {
+    if (trialChecks[k] === "できた") trialChecks[k] = "5";
+    if (trialChecks[k] === "できなかった") trialChecks[k] = "1";
+  });
+  trialNotes = d.notes || {};
   if (d.hint && d.hint.text) hint = d.hint;
   return true;
 }
@@ -426,6 +434,7 @@ function clearForm() {
   document.getElementById("conditionSelect").value = "";
   dayAct = "";
   trialChecks = {};
+  trialNotes = {};
   renderActButtons();
   lsRemove(DRAFT_KEY);
   timeTouched = false;
@@ -536,7 +545,8 @@ function renderTrialChecks(todayBlock) {
     const done = todayText
       .split("\n")
       .find((l) => l.includes("試すことの結果:**") && l.includes(`「${it.text}」`));
-    const doneNote = done ? `<div class="snippet">この日は記録済み: ${escapeHtml(done.includes("できなかった") ? "できなかった" : "できた")}</div>` : "";
+    const doneMark = done ? (done.match(/結果:\*\*\s*(できた|できなかった|[1-5])/) || ["", "記録あり"])[1] : "";
+    const doneNote = done ? `<div class="snippet">この日は記録済み: ${escapeHtml(doneMark)}</div>` : "";
     box.innerHTML = `<div class="trial-line"><span><span class="cat-label">${escapeHtml(label)}</span> ${escapeHtml(it.text)}</span></div>${doneNote}`;
     if (trialEditKey === it.key) {
       // 直している最中: 1行の入力欄と[保存][やめる]
@@ -588,16 +598,13 @@ function renderTrialChecks(todayBlock) {
       trialEditKey = it.key;
       renderTrialChecks(todayBlock);
     });
+    // 5段階(1〜5の数字だけ)。もう一度押すと取り消し
     const row = document.createElement("div");
-    row.className = "seg";
-    row.style.marginTop = "6px";
-    [
-      ["できた", "good", "◯ できた"],
-      ["できなかった", "bad", "× できなかった"],
-    ].forEach(([v, cls, text]) => {
+    row.className = "score-row";
+    ["1", "2", "3", "4", "5"].forEach((v) => {
       const b = document.createElement("button");
-      b.className = "rv-mark" + (trialChecks[it.key] === v ? " on " + cls : "");
-      b.textContent = text;
+      b.className = "score-btn" + (trialChecks[it.key] === v ? " on" : "");
+      b.textContent = v;
       b.addEventListener("click", () => {
         trialChecks[it.key] = trialChecks[it.key] === v ? "" : v;
         saveDraft();
@@ -606,6 +613,17 @@ function renderTrialChecks(todayBlock) {
       row.appendChild(b);
     });
     box.appendChild(row);
+    // ひとこと(書かなくてもよい)
+    const note = document.createElement("input");
+    note.type = "text";
+    note.className = "trial-note";
+    note.placeholder = "ひとこと(書かなくてもよい)";
+    note.value = trialNotes[it.key] || "";
+    note.addEventListener("input", () => {
+      trialNotes[it.key] = note.value;
+      saveDraft();
+    });
+    box.appendChild(note);
     list.appendChild(box);
   });
   addLongPressHint(list, trialItems.length > 0 && trialEditKey === null);
@@ -762,14 +780,18 @@ async function saveTrialEdit(it, newText) {
 }
 
 // 保存する日記に書く、チェックの結果の行
+// 形: 「- **試すことの結果:** 4(2026-11-30「試すこと」) ひとこと」。数字かひとことの、どちらかがあれば書く
 function trialResultLines() {
   return trialItems
-    .filter((it) => trialChecks[it.key])
-    .map((it) =>
-      it.kind === "week"
-        ? `- **今週試すことの結果:** ${trialChecks[it.key]}(「${it.text}」)`
-        : `- **試すことの結果:** ${trialChecks[it.key]}(${it.date}「${it.text}」)`
-    );
+    .filter((it) => trialChecks[it.key] || (trialNotes[it.key] || "").trim())
+    .map((it) => {
+      const score = trialChecks[it.key] || "";
+      const note = (trialNotes[it.key] || "").trim().replace(/\s*\n\s*/g, " ");
+      const tail = note ? " " + note : "";
+      return it.kind === "week"
+        ? `- **今週試すことの結果:** ${score}(「${it.text}」)${tail}`
+        : `- **試すことの結果:** ${score}(${it.date}「${it.text}」)${tail}`;
+    });
 }
 
 // ---------- 天気と月齢 ----------

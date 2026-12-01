@@ -497,7 +497,7 @@ async function loadTrialChecks() {
       .find((b) => /^- \*\*試すこと:\*\*/m.test(b.lines.join("\n")));
     if (prev) {
       [...prev.lines.join("\n").matchAll(/^- \*\*試すこと:\*\*\s*(.+)$/gm)].forEach((x, i) => {
-        items.push({ key: `p#${prev.date}#${i}`, kind: "prev", date: prev.date, text: x[1].trim() });
+        items.push({ key: `p#${prev.date}#${i}`, kind: "prev", date: prev.date, idx: i, text: x[1].trim() });
       });
     }
 
@@ -536,7 +536,62 @@ function renderTrialChecks(todayBlock) {
       .split("\n")
       .find((l) => l.includes("試すことの結果:**") && l.includes(`「${it.text}」`));
     const doneNote = done ? `<div class="snippet">この日は記録済み: ${escapeHtml(done.includes("できなかった") ? "できなかった" : "できた")}</div>` : "";
-    box.innerHTML = `<div><span class="cat-label">${escapeHtml(label)}</span> ${escapeHtml(it.text)}</div>${doneNote}`;
+    box.innerHTML = `<div class="trial-line"><span><span class="cat-label">${escapeHtml(label)}</span> ${escapeHtml(it.text)}</span></div>${doneNote}`;
+    if (trialEditKey === it.key) {
+      // 直している最中: 1行の入力欄と[保存][やめる]
+      box.querySelector(".trial-line").innerHTML = `<span class="cat-label">${escapeHtml(label)}</span>`;
+      const ed = document.createElement("div");
+      ed.className = "trial-edit-row";
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.value = it.text;
+      const ok = document.createElement("button");
+      ok.className = "reroll";
+      ok.textContent = "保存";
+      const cancel = document.createElement("button");
+      cancel.className = "reroll";
+      cancel.textContent = "やめる";
+      const msg = document.createElement("div");
+      msg.className = "snippet";
+      ok.addEventListener("click", async () => {
+        const v = inp.value.trim().replace(/\s*\n\s*/g, " ");
+        if (!v) {
+          msg.textContent = "空にはできません";
+          return;
+        }
+        ok.disabled = cancel.disabled = true;
+        msg.textContent = "保存中...";
+        try {
+          await saveTrialEdit(it, v);
+          trialEditKey = null;
+          if (typeof playSaveSound === "function") playSaveSound();
+          await loadTrialChecks(); // 直した内容で出し直す
+        } catch (e) {
+          console.error(e);
+          msg.textContent = "エラー: " + e.message;
+          ok.disabled = cancel.disabled = false;
+        }
+      });
+      cancel.addEventListener("click", () => {
+        trialEditKey = null;
+        renderTrialChecks(todayBlock);
+      });
+      ed.append(inp, ok, cancel);
+      box.append(ed, msg);
+      list.appendChild(box);
+      setTimeout(() => inp.focus(), 0);
+      return;
+    }
+    // ✏️ボタン(押すと、その場で直せる)
+    const pen = document.createElement("button");
+    pen.className = "trial-pen";
+    pen.textContent = "✏️";
+    pen.setAttribute("aria-label", "試すことを直す");
+    pen.addEventListener("click", () => {
+      trialEditKey = it.key;
+      renderTrialChecks(todayBlock);
+    });
+    box.querySelector(".trial-line").appendChild(pen);
     const row = document.createElement("div");
     row.className = "seg";
     row.style.marginTop = "6px";
@@ -557,6 +612,50 @@ function renderTrialChecks(todayBlock) {
     box.appendChild(row);
     list.appendChild(box);
   });
+}
+
+// 答え合わせの「試すこと」を、元のデータ(日記 または 振り返り)ごと書き直す
+let trialEditKey = null; // 今直している項目のキー
+
+async function saveTrialEdit(it, newText) {
+  const s = loadSettings();
+  if (it.kind === "prev") {
+    // 前の日の日記の、idx 番目の「- **試すこと:**」の行を書き換える
+    const path = diaryFilePath(s);
+    const { content, sha } = await githubGetFile(s, path);
+    let found = false;
+    const next = updateDayBlock(content || "", it.date, (b) => {
+      let n = -1;
+      return b
+        .split("\n")
+        .map((l) => {
+          if (!/^- \*\*試すこと:\*\*/.test(l)) return l;
+          n++;
+          if (n !== it.idx) return l;
+          found = true;
+          return `- **試すこと:** ${newText}`;
+        })
+        .join("\n");
+    });
+    if (!found) throw new Error("元の行が見つかりません(ほかで直された可能性があります)");
+    await githubPutFile(s, path, next, sha, `diary: ${it.date} 試すことを修正`);
+    viewCache = { content: next };
+  } else {
+    // 前の週の振り返りの「## 6. 次の週で試すこと」の1行目を書き換える
+    const path = `analysis/review/${it.date}.md`;
+    const { content, sha } = await githubGetFile(s, path);
+    const lines = (content || "").replace(/\r\n/g, "\n").split("\n");
+    const h = lines.findIndex((l) => /^## 6\. 次の週で試すこと/.test(l));
+    let j = h + 1;
+    while (h !== -1 && j < lines.length && !lines[j].trim()) j++;
+    if (h === -1 || j >= lines.length || lines[j].startsWith("## ")) {
+      throw new Error("振り返りの「次の週で試すこと」が見つかりません");
+    }
+    const mark = (lines[j].match(/^\s*[-*]\s+/) || [""])[0]; // 「- 」が付いていれば残す
+    lines[j] = mark + newText;
+    await githubPutFile(s, path, lines.join("\n"), sha, `review: ${it.date} 今週試すことを修正`);
+    weekTrialCache[it.date] = newText;
+  }
 }
 
 // 保存する日記に書く、チェックの結果の行

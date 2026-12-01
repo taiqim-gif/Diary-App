@@ -583,16 +583,11 @@ function renderTrialChecks(todayBlock) {
       setTimeout(() => inp.focus(), 0);
       return;
     }
-    // ✏️ボタン(押すと、その場で直せる)
-    const pen = document.createElement("button");
-    pen.className = "trial-pen";
-    pen.textContent = "✏️";
-    pen.setAttribute("aria-label", "試すことを直す");
-    pen.addEventListener("click", () => {
+    // 行を長押しすると、その場で直せる
+    attachLongPress(box.querySelector(".trial-line"), () => {
       trialEditKey = it.key;
       renderTrialChecks(todayBlock);
     });
-    box.querySelector(".trial-line").appendChild(pen);
     const row = document.createElement("div");
     row.className = "seg";
     row.style.marginTop = "6px";
@@ -613,9 +608,47 @@ function renderTrialChecks(todayBlock) {
     box.appendChild(row);
     list.appendChild(box);
   });
+  addLongPressHint(list, trialItems.length > 0 && trialEditKey === null);
 }
 
-// 「明日へ」: この日にもう保存した「試すこと」を✏️付きで出す
+// 長押し(0.5秒)で onLong を呼ぶ。指が動いたら(スクロール)取りやめる
+function attachLongPress(el, onLong) {
+  el.classList.add("lp-target");
+  let timer = null;
+  let sx = 0;
+  let sy = 0;
+  const stop = () => {
+    clearTimeout(timer);
+    timer = null;
+    el.classList.remove("lp-pressing");
+  };
+  el.addEventListener("pointerdown", (e) => {
+    sx = e.clientX;
+    sy = e.clientY;
+    el.classList.add("lp-pressing");
+    timer = setTimeout(() => {
+      stop();
+      onLong();
+    }, 500);
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) stop();
+  });
+  ["pointerup", "pointerleave", "pointercancel"].forEach((t) => el.addEventListener(t, stop));
+  // 長押しで出る右クリックメニュー(コピーなど)を出さない
+  el.addEventListener("contextmenu", (e) => e.preventDefault());
+}
+
+// 「長押しで直せます」の小さな案内を一覧の下に添える
+function addLongPressHint(container, show) {
+  if (!show) return;
+  const hint = document.createElement("div");
+  hint.className = "lp-hint";
+  hint.textContent = "長押しで直せます";
+  container.appendChild(hint);
+}
+
+// 「明日へ」: この日にもう保存した「試すこと」を出す(長押しで直せる)
 let savedEditIdx = null; // 今直している行の番号
 
 function renderSavedTrials(dayBlock) {
@@ -674,17 +707,14 @@ function renderSavedTrials(dayBlock) {
       return;
     }
     box.innerHTML = `<div class="trial-line"><span><span class="cat-label">保存済み</span> ${escapeHtml(text)}</span></div>`;
-    const pen = document.createElement("button");
-    pen.className = "trial-pen";
-    pen.textContent = "✏️";
-    pen.setAttribute("aria-label", "保存した試すことを直す");
-    pen.addEventListener("click", () => {
+    // 行を長押しすると、その場で直せる
+    attachLongPress(box.querySelector(".trial-line"), () => {
       savedEditIdx = idx;
       renderSavedTrials(dayBlock);
     });
-    box.querySelector(".trial-line").appendChild(pen);
     out.appendChild(box);
   });
+  addLongPressHint(out, texts.length > 0 && savedEditIdx === null);
 }
 
 // 答え合わせの「試すこと」を、元のデータ(日記 または 振り返り)ごと書き直す

@@ -336,6 +336,30 @@
   }
   /* 考える順の番号。隠れているカードは数えないので、番号は自動で詰まる */
   .steps { counter-reset: step; }
+  /* 日記タブの「書く／見返す」切り替え */
+  .mode-seg {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+    background: var(--card); border: 2px solid var(--accent);
+    border-radius: var(--radius); padding: 4px; margin-bottom: 14px;
+  }
+  .mode-btn {
+    height: 52px; border: none; border-radius: 10px; background: none;
+    color: var(--accent); font-size: 1.1rem; font-weight: 800;
+  }
+  .mode-btn.on { background: var(--accent); color: var(--on-accent); }
+  /* 見返す画面(番号を付けない見出し) */
+  .read-head { margin: 0 0 8px; font-size: 1.05rem; font-weight: 800; color: var(--accent); }
+  .read-date { font-size: 0.85rem; font-weight: 500; color: var(--muted); margin-left: 6px; }
+  .read-text { white-space: pre-wrap; line-height: 1.7; }
+  .read-saved { text-align: center; font-weight: 700; color: var(--accent); margin-bottom: 10px; }
+  .read-saved:empty { display: none; }
+  .recent-item {
+    display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left;
+    padding: 10px 4px; border: none; border-top: 1px solid var(--border);
+    background: none; color: var(--text); font-family: inherit;
+  }
+  .recent-meta { font-size: 0.8rem; color: var(--muted); }
+  .recent-title { font-size: 1rem; font-weight: 700; }
   .step-head {
     display: flex;
     align-items: center;
@@ -846,8 +870,16 @@
   <div class="card next-card none" id="nextCard"><div class="next-label">次にやること</div><div class="next-none">読み込み中...</div></div>
 
 
-  <!-- ① 日記タブ(考える順: 答え合わせ → 書く → 今日の自分 → 明日へ → 読み返す) -->
+  <!-- ① 日記タブ。上の2つのボタンで「書く」と「見返す」を切り替える -->
   <section class="tab-panel steps" id="tab-diary">
+
+    <div class="mode-seg" role="group" aria-label="日記の画面切り替え">
+      <button class="mode-btn on" id="modeWriteBtn">✏️ 書く</button>
+      <button class="mode-btn" id="modeReadBtn">📖 見返す</button>
+    </div>
+
+    <!-- 書く(考える順: 答え合わせ → 書く → 今日の自分 → 明日へ) -->
+    <div id="diaryWrite">
 
     <!-- 前の日の「試すこと」と、今週試すことのチェック(あるときだけ出す。ないときは番号も飛ばす) -->
     <div class="card" id="trialCheckCard" style="display:none;">
@@ -916,21 +948,38 @@
 
     <button class="save-btn" id="saveBtn">保存</button>
     <div id="status"></div>
-
-    <div class="card">
-      <div class="step-head">読み返す</div>
-      <label class="field-label">1年前の今日(<span id="lookbackDate"></span>)</label>
-      <div id="lookbackBody"></div>
-      <button class="reroll" id="lookbackOpenBtn" style="display:none;">全部読む</button>
-      <label class="field-label rv-sub">過去の日記を検索</label>
-      <div class="search-row">
-        <input type="search" id="searchInput" placeholder="言葉(空白で区切ると両方)">
-        <button class="reroll" id="searchBtn">検索</button>
-      </div>
-      <div id="searchResults"></div>
     </div>
 
-    <button class="add-question-btn" id="viewPastBtn">📖 日付から過去の日記を見る</button>
+    <!-- 見返す(検索 → Claudeのチェック → 1年前の今日 → これまでの日記) -->
+    <div id="diaryRead" style="display:none;">
+      <div class="read-saved" id="readSaved"></div>
+
+      <div class="card">
+        <div class="search-row">
+          <input type="search" id="searchInput" placeholder="言葉で探す">
+          <button class="reroll" id="searchBtn">検索</button>
+        </div>
+        <div id="searchResults"></div>
+      </div>
+
+      <div class="card">
+        <div class="read-head">Claudeのチェック<span class="read-date" id="fbDate"></span></div>
+        <div class="read-text" id="fbBody"></div>
+        <button class="reroll" id="fbOpenBtn" style="display:none;">全部読む</button>
+      </div>
+
+      <div class="card">
+        <div class="read-head">1年前の今日<span class="read-date" id="lookbackDate"></span></div>
+        <div class="read-text" id="lookbackBody"></div>
+        <button class="reroll" id="lookbackOpenBtn" style="display:none;">続きを読む</button>
+      </div>
+
+      <div class="card">
+        <div class="read-head">これまでの日記</div>
+        <div id="recentList"></div>
+        <button class="reroll" id="viewPastBtn">もっと見る(日付から選ぶ)</button>
+      </div>
+    </div>
   </section>
 
   <!-- ② 振り返りタブ(週1回。考える順: 答え合わせ → 深める → 比べる → 見つける → 次へ → 読む) -->
@@ -1203,13 +1252,13 @@
   </div>
 </div>
 
-<script src="questions.js?v=20261129k"></script>
-<script src="jma-weather.js?v=20261129k"></script>
-<script src="app.js?v=20261129k"></script>
-<script src="review.js?v=20261129k"></script>
-<script src="goal.js?v=20261129k"></script>
-<script src="analysis.js?v=20261129k"></script>
-<script src="next.js?v=20261129k"></script>
-<script src="sound.js?v=20261129k"></script>
+<script src="questions.js?v=20261201a"></script>
+<script src="jma-weather.js?v=20261201a"></script>
+<script src="app.js?v=20261201a"></script>
+<script src="review.js?v=20261201a"></script>
+<script src="goal.js?v=20261201a"></script>
+<script src="analysis.js?v=20261201a"></script>
+<script src="next.js?v=20261201a"></script>
+<script src="sound.js?v=20261201a"></script>
 </body>
 </html>

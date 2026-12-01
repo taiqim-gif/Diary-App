@@ -904,8 +904,11 @@ async function handleSave() {
     if (typeof playSaveSound === "function") playSaveSound(); // 保存の音(sound.js)
     clearForm();
     nextHint();
-    loadLookback();
     loadTrialChecks();
+    // 保存したら「見返す」へ切り替え、画面の上に戻る
+    setDiaryMode("read");
+    document.getElementById("readSaved").textContent = "保存しました ✓";
+    document.getElementById("tab-diary").scrollIntoView({ behavior: "smooth" });
     if (typeof refreshNext === "function") refreshNext(); // 「次にやること」を出し直す(next.js)
   } catch (e) {
     console.error(e);
@@ -930,7 +933,7 @@ async function loadLookback() {
   const box = document.getElementById("lookbackBody");
   const btn = document.getElementById("lookbackOpenBtn");
   const target = oneYearAgo();
-  document.getElementById("lookbackDate").textContent = target;
+  document.getElementById("lookbackDate").textContent = shortDateJp(target);
   btn.style.display = "none";
   if (!hasSettings(loadSettings())) {
     box.textContent = "設定(「私の日記」を長押し)を入れると表示します";
@@ -944,11 +947,153 @@ async function loadLookback() {
       box.textContent = "この日の日記はまだありません";
       return;
     }
-    const lines = text.split("\n").slice(1).join("\n").replace(/---[\s\S]*$/, "").trim();
+    const lines = text.split("\n").slice(1).join("\n").replace(/---[\s\S]*$/, "").replace(/^## /gm, "").trim();
     box.textContent = lines.length > 160 ? lines.slice(0, 160) + "…" : lines || "(空)";
     btn.style.display = "inline-block";
   } catch (e) {
     box.textContent = "読めませんでした: " + e.message;
+  }
+}
+
+// ---------- 書く／見返す の切り替え ----------
+
+let diaryMode = "write";
+
+// mode: "write"(書く) / "read"(見返す)
+function setDiaryMode(mode) {
+  diaryMode = mode;
+  document.getElementById("diaryWrite").style.display = mode === "write" ? "block" : "none";
+  document.getElementById("diaryRead").style.display = mode === "read" ? "block" : "none";
+  document.getElementById("modeWriteBtn").classList.toggle("on", mode === "write");
+  document.getElementById("modeReadBtn").classList.toggle("on", mode === "read");
+  if (mode === "write") document.getElementById("readSaved").textContent = "";
+  if (mode === "read") loadReadView();
+}
+
+// 見返す画面の中身(1年前の今日・これまでの日記・Claudeのチェック)を読み込む
+function loadReadView() {
+  if (!hasSettings(loadSettings())) return;
+  loadLookback();
+  loadRecent();
+  loadFeedbackPreview();
+}
+
+// 今日の日記(「## 時:分 タイトル」の行)があるか
+function hasTodayEntry(content) {
+  const block = parseDayBlocks(content || "").blocks.find((b) => b.date === todayStr());
+  return !!block && block.lines.some((l) => l.startsWith("## "));
+}
+
+// 開いたときの画面を決める: 書きかけがある・今日まだ → 書く／今日書いた → 見返す
+async function initDiaryMode(hasDraft) {
+  if (hasDraft || !hasSettings(loadSettings())) {
+    setDiaryMode("write");
+    return;
+  }
+  try {
+    const content = await loadDiary(false);
+    setDiaryMode(hasTodayEntry(content) ? "read" : "write");
+  } catch (e) {
+    setDiaryMode("write");
+  }
+}
+
+const WEEK_JP = ["日", "月", "火", "水", "木", "金", "土"];
+
+// 「2026-12-01」→「12/01(火)」
+function shortDateJp(dateStr) {
+  const d = new Date(dateStr + "T00:00:00");
+  const md = `${dateStr.slice(5).replace("-", "/")}(${WEEK_JP[d.getDay()]})`;
+  // 今年でなければ年も付ける
+  return dateStr.slice(0, 4) === todayStr().slice(0, 4) ? md : `${dateStr.slice(0, 4)}/${md}`;
+}
+
+// これまでの日記: 新しい日から7日分。1日1行(日付・行動・タイトル)
+async function loadRecent() {
+  const out = document.getElementById("recentList");
+  out.textContent = "読み込み中...";
+  try {
+    const content = await loadDiary(false);
+    const blocks = parseDayBlocks(content)
+      .blocks.slice()
+      .sort((a, b) => (a.date < b.date ? 1 : -1))
+      .slice(0, 7);
+    out.innerHTML = "";
+    if (!blocks.length) {
+      out.textContent = "まだ日記がありません";
+      return;
+    }
+    blocks.forEach((b) => {
+      // 「## 21:30 タイトル」から時刻とタイトルを取り出す
+      const heads = b.lines.filter((l) => l.startsWith("## ")).map((l) => l.slice(3).trim());
+      const first = heads[0] || "";
+      const time = (first.match(/^\d{1,2}:\d{2}/) || [""])[0];
+      const titles = heads.map((h) => h.replace(/^\d{1,2}:\d{2}\s*/, "")).filter(Boolean);
+      const act = (b.lines.join("\n").match(/行動: (動けた|動けなかった)/) || [])[1];
+      const meta = [shortDateJp(b.date), time, act].filter(Boolean).join(" ・ ");
+      const btn = document.createElement("button");
+      btn.className = "recent-item";
+      btn.innerHTML =
+        `<span class="recent-meta">${escapeHtml(meta)}</span>` +
+        `<span class="recent-title">${escapeHtml(titles.join(" / ") || "(タイトルなし)")}</span>`;
+      btn.addEventListener("click", () => {
+        openViewModalShell();
+        showEntry(b.date);
+      });
+      out.appendChild(btn);
+    });
+  } catch (e) {
+    out.textContent = "読めませんでした: " + e.message;
+  }
+}
+
+// Claudeのチェック: feedback/ の一番新しいものの最初の数行
+let latestFeedback = null;
+
+async function loadFeedbackPreview() {
+  const body = document.getElementById("fbBody");
+  const btn = document.getElementById("fbOpenBtn");
+  const dateEl = document.getElementById("fbDate");
+  btn.style.display = "none";
+  dateEl.textContent = "";
+  body.textContent = "読み込み中...";
+  try {
+    const s = loadSettings();
+    const files = (await githubListFolder(s, "feedback").catch(() => []))
+      .filter((f) => f.type === "file" && /\.md$/.test(f.name))
+      .sort((a, b) => (a.name < b.name ? 1 : -1));
+    latestFeedback = files[0] || null;
+    if (!latestFeedback) {
+      body.textContent = "まだ届いていません";
+      return;
+    }
+    const m = latestFeedback.name.match(/\d{4}-\d{2}-\d{2}/);
+    if (m) dateEl.textContent = shortDateJp(m[0]) + "の分";
+    const { content } = await githubGetFile(s, latestFeedback.path);
+    // 見出し・空行をのぞいた最初の4行だけ出す
+    const lines = (content || "")
+      .replace(/\r\n/g, "\n")
+      .split("\n")
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith("#") && !l.startsWith("---"))
+      .slice(0, 4)
+      .map((l) => (l.length > 60 ? l.slice(0, 60) + "…" : l));
+    body.textContent = lines.join("\n") || "(空)";
+    btn.style.display = "inline-block";
+  } catch (e) {
+    body.textContent = "読めませんでした: " + e.message;
+  }
+}
+
+// 全部読む: 開いて、「次にやること」の「チェックが届きました」を済みにする
+function openLatestFeedback() {
+  if (!latestFeedback || typeof openFeedback !== "function") return;
+  openFeedback(latestFeedback);
+  if (typeof nextState === "function") {
+    const st = nextState();
+    st.done["fb-" + latestFeedback.name] = todayStr();
+    saveNextState(st);
+    if (typeof refreshNext === "function") refreshNext();
   }
 }
 
@@ -1160,6 +1305,9 @@ on("lookbackOpenBtn", "click", () => {
   showEntry(oneYearAgo());
 });
 on("viewPastBtn", "click", openViewModal);
+on("modeWriteBtn", "click", () => setDiaryMode("write"));
+on("modeReadBtn", "click", () => setDiaryMode("read"));
+on("fbOpenBtn", "click", openLatestFeedback);
 on("closeViewBtn", "click", closeViewModal);
 on("editEntryBtn", "click", startEditEntry);
 on("cancelEditBtn", "click", cancelEditEntry);
@@ -1273,7 +1421,8 @@ setInterval(() => {
 
 document.getElementById("policyText").textContent = todayPolicy();
 renderBeing();
-if (!restoreDraft() || !hint) hint = pickHint();
+const hadDraft = restoreDraft();
+if (!hadDraft || !hint) hint = pickHint();
 renderHint();
 renderActButtons();
 mountWeather();
@@ -1284,7 +1433,7 @@ initProfileSettings(); // 誕生年・振り返る曜日
 if (!hasSettings(loadSettings())) {
   openSettings();
 } else {
-  loadLookback();
+  initDiaryMode(hadDraft); // 書く／見返す のどちらで開くか決める
   // 振り返りの週の計算(review.js)を読み込んでから出す
   window.addEventListener("load", loadTrialChecks);
 }

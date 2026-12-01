@@ -39,7 +39,10 @@ function saveNextState(s) {
 function diarySteps(dateStr) {
   const steps = [];
   const today = dateStr === todayStr();
-  steps.push({ text: "「日記」タブを開く", act: ["日記を開く", () => openTabTop("diary")] });
+  steps.push({ text: "「日記」タブを開く", act: ["日記を開く", () => {
+    openTabTop("diary");
+    if (typeof setDiaryMode === "function") setDiaryMode("write"); // 「書く」画面で開く
+  }] });
   if (!today) steps.push({ text: `日付を ${dateStr} に変える(翌朝に前日分を書いてよい)` });
   if (trialItems.length) steps.push({ text: "前の日の「試すこと」に「できた/できなかった」を付ける" });
   steps.push({ text: "「今日は動けた？」を選ぶ" });

@@ -526,6 +526,7 @@ function renderTrialChecks(todayBlock) {
   list.innerHTML = "";
   card.style.display = trialItems.length ? "block" : "none";
   if (typeof renderGoalLinks === "function") renderGoalLinks();
+  renderSavedTrials(todayBlock); // 「明日へ」の保存済みの試すこと
   const todayText = todayBlock ? todayBlock.lines.join("\n") : "";
   trialItems.forEach((it) => {
     const box = document.createElement("div");
@@ -611,6 +612,78 @@ function renderTrialChecks(todayBlock) {
     });
     box.appendChild(row);
     list.appendChild(box);
+  });
+}
+
+// 「明日へ」: この日にもう保存した「試すこと」を✏️付きで出す
+let savedEditIdx = null; // 今直している行の番号
+
+function renderSavedTrials(dayBlock) {
+  const out = document.getElementById("savedTrialList");
+  out.innerHTML = "";
+  if (!dayBlock) return;
+  const date = dayBlock.date;
+  const texts = [...dayBlock.lines.join("\n").matchAll(/^- \*\*試すこと:\*\*\s*(.+)$/gm)].map((x) => x[1].trim());
+  texts.forEach((text, idx) => {
+    const box = document.createElement("div");
+    box.className = "rv-trial";
+    const it = { kind: "prev", date, idx, text };
+    if (savedEditIdx === idx) {
+      // 直している最中: 1行の入力欄と[保存][やめる]
+      const ed = document.createElement("div");
+      ed.className = "trial-edit-row";
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.value = text;
+      const ok = document.createElement("button");
+      ok.className = "reroll";
+      ok.textContent = "保存";
+      const cancel = document.createElement("button");
+      cancel.className = "reroll";
+      cancel.textContent = "やめる";
+      const msg = document.createElement("div");
+      msg.className = "snippet";
+      ok.addEventListener("click", async () => {
+        const v = inp.value.trim().replace(/\s*\n\s*/g, " ");
+        if (!v) {
+          msg.textContent = "空にはできません";
+          return;
+        }
+        ok.disabled = cancel.disabled = true;
+        msg.textContent = "保存中...";
+        try {
+          await saveTrialEdit(it, v);
+          savedEditIdx = null;
+          if (typeof playSaveSound === "function") playSaveSound();
+          await loadTrialChecks(); // 直した内容で出し直す
+        } catch (e) {
+          console.error(e);
+          msg.textContent = "エラー: " + e.message;
+          ok.disabled = cancel.disabled = false;
+        }
+      });
+      cancel.addEventListener("click", () => {
+        savedEditIdx = null;
+        renderSavedTrials(dayBlock);
+      });
+      box.innerHTML = `<span class="cat-label">保存済み</span>`;
+      ed.append(inp, ok, cancel);
+      box.append(ed, msg);
+      out.appendChild(box);
+      setTimeout(() => inp.focus(), 0);
+      return;
+    }
+    box.innerHTML = `<div class="trial-line"><span><span class="cat-label">保存済み</span> ${escapeHtml(text)}</span></div>`;
+    const pen = document.createElement("button");
+    pen.className = "trial-pen";
+    pen.textContent = "✏️";
+    pen.setAttribute("aria-label", "保存した試すことを直す");
+    pen.addEventListener("click", () => {
+      savedEditIdx = idx;
+      renderSavedTrials(dayBlock);
+    });
+    box.querySelector(".trial-line").appendChild(pen);
+    out.appendChild(box);
   });
 }
 

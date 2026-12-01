@@ -1169,15 +1169,17 @@ async function loadFeedbackPreview() {
     const m = latestFeedback.name.match(/\d{4}-\d{2}-\d{2}/);
     if (m) dateEl.textContent = shortDateJp(m[0]) + "の分";
     const { content } = await githubGetFile(s, latestFeedback.path);
-    // 見出し・空行をのぞいた最初の4行だけ出す
-    const lines = (content || "")
-      .replace(/\r\n/g, "\n")
-      .split("\n")
-      .map((l) => l.trim())
-      .filter((l) => l && !l.startsWith("#") && !l.startsWith("---"))
-      .slice(0, 4)
-      .map((l) => (l.length > 60 ? l.slice(0, 60) + "…" : l));
-    body.textContent = lines.join("\n") || "(空)";
+    // 「## 明日やること」の1行目だけ出す(なければ、見出し・空行をのぞいた最初の1行)
+    const text = (content || "").replace(/\r\n/g, "\n");
+    const sec = text.match(/^## 明日やること\n([\s\S]*?)(?=\n## |$)/m);
+    const pick = (t) =>
+      t
+        .split("\n")
+        .map((l) => l.trim())
+        .find((l) => l && !l.startsWith("#") && !l.startsWith("---")) || "";
+    let line = pick(sec ? sec[1] : text).replace(/^[-*]\s+/, "");
+    if (line.length > 60) line = line.slice(0, 60) + "…";
+    body.textContent = line ? (sec ? "明日やること: " : "") + line : "(空)";
     btn.style.display = "inline-block";
   } catch (e) {
     body.textContent = "読めませんでした: " + e.message;

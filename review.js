@@ -235,9 +235,11 @@ function renderReviewDays() {
       const b = document.createElement("button");
       b.className = "rv-pick";
       b.textContent = t;
+      b.dataset.pick = `${md(d.date)} ${t}`; // 選んだ出来事の欄に入る文字
       b.addEventListener("click", () => {
-        document.getElementById("rvEvent").value = `${md(d.date)} ${t}`;
+        document.getElementById("rvEvent").value = b.dataset.pick;
         saveReviewDraft();
+        markPicked();
       });
       row.appendChild(b);
     });
@@ -247,6 +249,13 @@ function renderReviewDays() {
     });
     el.appendChild(row);
   });
+  markPicked();
+}
+
+// 深める: 選んだ出来事の欄と同じ文字のボタンに色を付ける
+function markPicked() {
+  const v = document.getElementById("rvEvent").value.trim();
+  document.querySelectorAll("#rvDays .rv-pick").forEach((b) => b.classList.toggle("on", b.dataset.pick === v));
 }
 
 // 5段階の数字を「できた/できなかった」に読みかえる(前の形はそのまま)
@@ -513,3 +522,4 @@ on("rvWordAllBtn", "click", () => {
 on("rvSaveBtn", "click", saveReview);
 on("closeDocBtn", "click", closeDocModal);
 REVIEW_FIELDS.forEach((id) => on(id, "input", saveReviewDraft));
+on("rvEvent", "input", markPicked); // 手で書きかえたら、ボタンの色も合わせる

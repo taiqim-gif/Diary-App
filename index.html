@@ -719,6 +719,12 @@
     color: var(--text);
     font-size: 0.9rem;
   }
+  /* 深める: 押した出来事のボタンに色 */
+  .rv-pick.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  /* 深める: 一覧と「選んだ出来事」の間の区切り線 */
+  .rv-pick-sep { border: none; border-top: 1px solid var(--border); margin: 14px 0 0; }
+  /* 深める: 選んだ出来事の欄(色付きの枠と薄い背景) */
+  #rvEvent { border: 2px solid var(--accent); background: var(--accent-soft); font-weight: bold; }
   .rv-mark-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
   .rv-mark-date { width: 64px; font-size: 0.88rem; flex: none; }
   .rv-mark {
@@ -1052,7 +1058,9 @@
       <div class="step-head">深める</div>
       <label class="field-label">出来事を1つ選ぶ</label>
       <div id="rvDays"></div>
-      <input type="text" id="rvEvent" placeholder="選んだ出来事(手で書いてもよい)" style="margin:10px 0 0;">
+      <hr class="rv-pick-sep">
+      <label class="field-label rv-sub">選んだ出来事</label>
+      <input type="text" id="rvEvent" placeholder="上から選ぶか、手で書く" style="margin:0;">
       <label class="field-label rv-sub">具体(経験・出来事)</label>
       <textarea id="rvA"></textarea>
       <label class="field-label rv-sub">本質・法則</label>
@@ -1295,13 +1303,13 @@
   </div>
 </div>
 
-<script src="questions.js?v=20261202d"></script>
-<script src="jma-weather.js?v=20261202d"></script>
-<script src="app.js?v=20261202d"></script>
-<script src="review.js?v=20261202d"></script>
-<script src="goal.js?v=20261202d"></script>
-<script src="analysis.js?v=20261202d"></script>
-<script src="next.js?v=20261202d"></script>
-<script src="sound.js?v=20261202d"></script>
+<script src="questions.js?v=20261202e"></script>
+<script src="jma-weather.js?v=20261202e"></script>
+<script src="app.js?v=20261202e"></script>
+<script src="review.js?v=20261202e"></script>
+<script src="goal.js?v=20261202e"></script>
+<script src="analysis.js?v=20261202e"></script>
+<script src="next.js?v=20261202e"></script>
+<script src="sound.js?v=20261202e"></script>
 </body>
 </html>

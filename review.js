@@ -7,7 +7,6 @@ const FEEDBACK_FOLDER = "feedback"; // Claudeのチェックの置き場
 let reviewWeek = null; // { key: "2026-W48", start, end }
 let reviewDays = []; // その週の日記(1日1件)
 let reviewDiaryText = ""; // 日記.md の全文(答え合わせの点を探す)
-let reviewMarks = {}; // 日付 → "good"(動けた) / "bad"(動けなかった)
 let reviewWordScope = "week"; // 頻出言葉の範囲 "week" / "all"
 let reviewExistingSha = null; // その週の振り返りが保存済みなら、その版
 
@@ -158,7 +157,7 @@ function reviewDraftKey() {
 
 function saveReviewDraft() {
   if (!reviewWeek) return;
-  const d = { marks: reviewMarks };
+  const d = {};
   REVIEW_FIELDS.forEach((id) => (d[id] = document.getElementById(id).value));
   lsSet(reviewDraftKey(), JSON.stringify(d));
 }
@@ -171,7 +170,6 @@ function loadReviewDraft() {
     d = null;
   }
   REVIEW_FIELDS.forEach((id) => (document.getElementById(id).value = (d && d[id]) || ""));
-  reviewMarks = (d && d.marks) || {};
   return (d && d.trials) || {};
 }
 
@@ -206,12 +204,7 @@ async function openReviewTab(offset) {
     const content = await loadDiary(true);
     reviewDiaryText = content;
     reviewDays = daysInRange(content, reviewWeek.start, reviewWeek.end);
-    // 日記で「動けた/動けなかった」を押してある日は、最初からその印を付けておく
-    reviewDays.forEach((d) => {
-      if (!(d.date in reviewMarks) && d.act) reviewMarks[d.date] = d.act === "動けた" ? "good" : "bad";
-    });
     renderReviewDays();
-    renderMarks();
     renderWords();
     renderTrials();
     redrawPast("pastReview"); // 週を変えたら「これまで」も出し直す
@@ -262,52 +255,6 @@ function doneWord(v) {
   if (v === "1" || v === "2") return "できなかった";
   if (v === "3") return "";
   return v;
-}
-
-// 3. 動けた日・動けなかった日
-function renderMarks() {
-  const el = document.getElementById("rvMarks");
-  el.innerHTML = "";
-  if (!reviewDays.length) {
-    el.textContent = "この週の日記はありません";
-  }
-  reviewDays.forEach((d) => {
-    const row = document.createElement("div");
-    row.className = "rv-mark-row";
-    row.innerHTML = `<span class="rv-mark-date">${escapeHtml(md(d.date))}</span>`;
-    [
-      ["good", "◯ 動けた"],
-      ["bad", "× 動けなかった"],
-    ].forEach(([v, label]) => {
-      const b = document.createElement("button");
-      b.className = "rv-mark" + (reviewMarks[d.date] === v ? " on " + v : "");
-      b.textContent = label;
-      b.addEventListener("click", () => {
-        reviewMarks[d.date] = reviewMarks[d.date] === v ? "" : v;
-        saveReviewDraft();
-        renderMarks();
-      });
-      row.appendChild(b);
-    });
-    el.appendChild(row);
-  });
-
-  // 見比べ(体調・睡眠・天気・月齢)
-  const cmp = document.getElementById("rvCompare");
-  const group = (v) => reviewDays.filter((d) => reviewMarks[d.date] === v);
-  const list = (arr) =>
-    arr.length
-      ? arr.map((d) => `<li>${escapeHtml(md(d.date))} ${escapeHtml(daySummary(d) || "(記録なし)")}</li>`).join("")
-      : "<li class='snippet'>まだ選んでいません</li>";
-  // 片方しかないと比べられないので、そう伝える
-  const oneSide = !group("good").length || !group("bad").length;
-  const note = oneSide
-    ? `<p class="snippet" style="margin:8px 0 0;">両方の日がそろうと比べられます。片方しかない週は書かなくてよい</p>`
-    : "";
-  cmp.innerHTML =
-    note +
-    `<div class="rv-cmp good"><div class="being-label">◯ 動けた日</div><ul>${list(group("good"))}</ul></div>` +
-    `<div class="rv-cmp bad"><div class="being-label">× 動けなかった日</div><ul>${list(group("bad"))}</ul></div>`;
 }
 
 // 4. 頻出言葉
@@ -366,7 +313,7 @@ function renderTrials() {
   el.innerHTML = "";
   const all = trialList();
   if (!all.length) {
-    el.innerHTML = "<span class='snippet'>この週と前の週に「試すこと」はありません</span>";
+    el.innerHTML = "<span class='snippet'>この週に「試すこと」はありません</span>";
     return;
   }
   all.forEach((t) => {
@@ -379,9 +326,13 @@ function renderTrials() {
     const note = done
       ? escapeHtml(t.res.note || "")
       : "<span class='snippet'>まだ付けていません(日記の答え合わせで付けます)</span>";
+    // その日の睡眠・体調・天気(点が高い日と低い日を見比べるため)
+    const day = reviewDays.find((d) => d.date === t.date);
+    const cond = day && daySummary(day);
     box.innerHTML =
       `<div><span class="cat-label">${t.when} ${escapeHtml(md(t.date))}</span> ${escapeHtml(t.text)}</div>` +
-      `<div class="rv-trial-res">→ ${score} ${note}</div>`;
+      `<div class="rv-trial-res">→ ${score} ${note}</div>` +
+      (cond ? `<div class="rv-cond">その日: ${escapeHtml(cond)}</div>` : "");
     el.appendChild(box);
   });
 }
@@ -417,11 +368,6 @@ async function checkSavedReview() {
 function buildReviewMarkdown() {
   const v = (id) => document.getElementById(id).value.trim();
   const line = (label, text) => `- ${label}: ${text ? text.replace(/\n/g, "\n  ") : "(なし)"}`;
-  const group = (g) =>
-    reviewDays
-      .filter((d) => reviewMarks[d.date] === g)
-      .map((d) => `${md(d.date)}(${daySummary(d) || "記録なし"})`)
-      .join("、") || "(なし)";
   const words = countWords(reviewDays.map((d) => d.text))
     .map(([w, n]) => `${w}(${n}日)`)
     .join("、");
@@ -442,10 +388,8 @@ function buildReviewMarkdown() {
     line("他の分野への応用", v("rvC")),
     line("自分への教訓・躾け", v("rvD")),
     "",
-    "## 3. 動けた日・動けなかった日",
-    `- 動けた日: ${group("good")}`,
-    `- 動けなかった日: ${group("bad")}`,
-    line("違い(誰に会い、何を読み、どんな予定だったか)", v("rvDiff")),
+    "## 3. 点が高い日と低い日の違い",
+    line("気づいた違い", v("rvDiff")),
     "",
     "## 4. 頻出言葉と自分ルールの候補",
     `- 今週の頻出言葉: ${words || "(なし)"}`,

@@ -88,8 +88,8 @@ function yearSteps(offset) {
 
 function anaWeekSteps(offset) {
   return [
-    { text: `「振り返り」の「比べる」「見つける」を見る(${offset < 0 ? "先週" : "今週"})`, act: ["分析を開く", () => openWeekAnalysis(offset)] },
-    { text: "動けた日の条件や、頻出言葉に気づいたら書いておく" },
+    { text: `「振り返り」の「答え合わせ」「見つける」を見る(${offset < 0 ? "先週" : "今週"})`, act: ["分析を開く", () => openWeekAnalysis(offset)] },
+    { text: "点が高い日の条件や、頻出言葉に気づいたら書いておく" },
     { text: "「見つける」の下の[確認した ✓]を押す" },
   ];
 }
@@ -150,10 +150,10 @@ function scrollToEl(id) {
   }, 150);
 }
 
-// 振り返りの「比べる」まで移る
+// 振り返りの「答え合わせ」まで移る
 function openWeekAnalysis(offset) {
   openReviewAt(offset);
-  scrollToEl("rvMarks");
+  scrollToEl("rvTrials");
 }
 
 // 目標の「この1か月の分析」まで移る
@@ -207,7 +207,7 @@ async function renderAnalysisBoxes() {
   // 週: 振り返りで開いている週
   const wBox = document.getElementById("rvAnConfirm");
   if (wBox && typeof reviewWeek !== "undefined" && reviewWeek) {
-    wBox.innerHTML = `<span class="snippet">「比べる」「見つける」を見たら押す</span>` + confirmButtonHtml("anaw-" + reviewWeek.key);
+    wBox.innerHTML = `<span class="snippet">「答え合わせ」「見つける」を見たら押す</span>` + confirmButtonHtml("anaw-" + reviewWeek.key);
     bindConfirm(wBox);
   }
   // 月: この1か月の分析
@@ -340,7 +340,7 @@ async function collectNextTasks() {
   // 2b. 週の分析: 振り返る曜日から出す。先週の分も、確認するまで残す
   add({ id: "anaw-" + lastWeek.key, due: dateKey(lastWeek.end), prio: 2, role: "review", when: rvWhen, title: `先週の分析を見る(${md2(lastWeek.start)}〜${md2(lastWeek.end)})`, steps: anaWeekSteps(-1) });
   if (dow === endDow) {
-    add({ id: "anaw-" + thisWeek.key, due: dateKey(thisWeek.end), prio: 2, role: "review", when: rvWhen, title: "週の分析を見る(比べる・見つける)", steps: anaWeekSteps(0) });
+    add({ id: "anaw-" + thisWeek.key, due: dateKey(thisWeek.end), prio: 2, role: "review", when: rvWhen, title: "週の分析を見る(答え合わせ・見つける)", steps: anaWeekSteps(0) });
   }
 
   // 2c. 月の分析: 25日から出す。過ぎた月の分も、確認するまで残す

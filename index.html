@@ -733,6 +733,7 @@
   .rv-mark.on.good { background: var(--good); border-color: var(--good); color: #fff; }
   .rv-mark.on.bad { background: var(--bad); border-color: var(--bad); color: #fff; }
   .rv-cmp { margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: var(--field); border: 1px solid var(--border); }
+  .rv-cond { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
   .rv-cmp ul { margin: 4px 0 0; padding-left: 18px; font-size: 0.85rem; line-height: 1.6; }
   .word-list { display: flex; flex-wrap: wrap; gap: 6px; }
   .tag-pill {
@@ -1020,7 +1021,7 @@
     </div>
   </section>
 
-  <!-- ② 振り返りタブ(週1回。考える順: 答え合わせ → 深める → 比べる → 見つける → 次へ → 読む) -->
+  <!-- ② 振り返りタブ(週1回。考える順: 答え合わせ → 深める → 見つける → 次へ → 読む) -->
   <section class="tab-panel steps" id="tab-review">
 
     <div class="card">
@@ -1037,6 +1038,9 @@
       <div class="step-head">答え合わせ</div>
       <label class="field-label">日記で付けた「試すこと」の点 <span class="snippet">(5段階)</span></label>
       <div id="rvTrials"></div>
+      <!-- 点が高い日と低い日で、睡眠・体調・天気の違いに気づいたら書く(前の「比べる」をここにまとめた) -->
+      <label class="field-label rv-sub">気づいた違い <span class="snippet">点が高い日と低い日で何が違った？</span></label>
+      <textarea id="rvDiff" placeholder="例: 点が高い日は前の夜7時間以上寝ていた"></textarea>
       <!-- この週より前の試すこと(参照用。中身は app.js mountPast) -->
       <details class="past-box" id="pastReview">
         <summary>これまで <span class="snippet">参照用</span></summary>
@@ -1060,16 +1064,6 @@
     </div>
 
     <div class="card">
-      <div class="step-head">比べる</div>
-      <label class="field-label">動けた日と動けなかった日、何が違った？</label>
-      <p class="snippet" style="margin:0 0 8px;">見る点: 寝た時間・会った人・食べたもの・天気・予定の多さ・読んだもの</p>
-      <div id="rvMarks"></div>
-      <div id="rvCompare"></div>
-      <label class="field-label rv-sub">違い</label>
-      <textarea id="rvDiff" placeholder="例: 動けた日は朝に外へ出ていた。動けなかった日は前の夜が遅かった"></textarea>
-    </div>
-
-    <div class="card">
       <div class="step-head">見つける</div>
       <label class="field-label">頻出言葉 → 自分ルールの候補</label>
       <div class="seg" style="margin-bottom:8px;">
@@ -1078,7 +1072,7 @@
       </div>
       <div id="rvWords" class="word-list"></div>
       <textarea id="rvRules" placeholder="言葉を押すとここに入ります" style="margin-top:8px;"></textarea>
-      <!-- 「比べる」「見つける」を見たら押す(押すまで木の「週」が光る) -->
+      <!-- 「答え合わせ」「見つける」を見たら押す(押すまで木の「週」が光る) -->
       <div class="an-confirm" id="rvAnConfirm"></div>
     </div>
 
@@ -1301,13 +1295,13 @@
   </div>
 </div>
 
-<script src="questions.js?v=20261202c"></script>
-<script src="jma-weather.js?v=20261202c"></script>
-<script src="app.js?v=20261202c"></script>
-<script src="review.js?v=20261202c"></script>
-<script src="goal.js?v=20261202c"></script>
-<script src="analysis.js?v=20261202c"></script>
-<script src="next.js?v=20261202c"></script>
-<script src="sound.js?v=20261202c"></script>
+<script src="questions.js?v=20261202d"></script>
+<script src="jma-weather.js?v=20261202d"></script>
+<script src="app.js?v=20261202d"></script>
+<script src="review.js?v=20261202d"></script>
+<script src="goal.js?v=20261202d"></script>
+<script src="analysis.js?v=20261202d"></script>
+<script src="next.js?v=20261202d"></script>
+<script src="sound.js?v=20261202d"></script>
 </body>
 </html>

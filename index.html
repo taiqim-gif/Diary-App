@@ -965,8 +965,8 @@
       <div class="goal-link" id="linkDiary"></div>
       <!-- この日にもう保存した「試すこと」(長押しで直せる。中身は app.js renderSavedTrials) -->
       <div id="savedTrialList"></div>
-      <label class="field-label">明日試すこと(1行)</label>
-      <input type="text" id="trialInput" placeholder="例: 話を最後まで聞いてから答える" style="margin-bottom:0;">
+      <label class="field-label">明日試すこと(1行に1つ)</label>
+      <textarea id="trialInput" placeholder="例: 話を最後まで聞いてから答える" style="min-height:60px; margin-bottom:0;"></textarea>
     </div>
 
     <button class="save-btn" id="saveBtn">保存</button>
@@ -1065,8 +1065,8 @@
     <div class="card">
       <div class="step-head">次へ</div>
       <div class="goal-link" id="linkReview"></div>
-      <label class="field-label">次の週(<span id="rvNextWeekLabel"></span>)で試すこと</label>
-      <input type="text" id="rvNextTrial" placeholder="例: 頼みごとは断りやすい形で伝える" style="margin-bottom:0;">
+      <label class="field-label">次の週(<span id="rvNextWeekLabel"></span>)で試すこと(1行に1つ)</label>
+      <textarea id="rvNextTrial" placeholder="例: 頼みごとは断りやすい形で伝える" style="min-height:60px; margin-bottom:0;"></textarea>
     </div>
 
     <button class="save-btn" id="rvSaveBtn">振り返りを保存</button>
@@ -1173,7 +1173,7 @@
 
     <div class="card">
       <div class="step-head">言葉</div>
-      <label class="field-label">よく出る言葉(出た日数)</label>
+      <label class="field-label">頻出言葉(出た日数)</label>
       <div id="anWords"></div>
       <div id="anWordDays"></div>
     </div>
@@ -1276,13 +1276,13 @@
   </div>
 </div>
 
-<script src="questions.js?v=20261202a"></script>
-<script src="jma-weather.js?v=20261202a"></script>
-<script src="app.js?v=20261202a"></script>
-<script src="review.js?v=20261202a"></script>
-<script src="goal.js?v=20261202a"></script>
-<script src="analysis.js?v=20261202a"></script>
-<script src="next.js?v=20261202a"></script>
-<script src="sound.js?v=20261202a"></script>
+<script src="questions.js?v=20261202b"></script>
+<script src="jma-weather.js?v=20261202b"></script>
+<script src="app.js?v=20261202b"></script>
+<script src="review.js?v=20261202b"></script>
+<script src="goal.js?v=20261202b"></script>
+<script src="analysis.js?v=20261202b"></script>
+<script src="next.js?v=20261202b"></script>
+<script src="sound.js?v=20261202b"></script>
 </body>
 </html>

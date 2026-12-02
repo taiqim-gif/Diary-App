@@ -9,7 +9,7 @@ let reviewDays = []; // その週の日記(1日1件)
 let reviewPrevTrials = []; // 先週の「試すこと」
 let reviewDiaryText = ""; // 日記.md の全文(答え合わせの点を探す)
 let reviewMarks = {}; // 日付 → "good"(動けた) / "bad"(動けなかった)
-let reviewWordScope = "week"; // よく出る言葉の範囲 "week" / "all"
+let reviewWordScope = "week"; // 頻出言葉の範囲 "week" / "all"
 let reviewExistingSha = null; // その週の振り返りが保存済みなら、その版
 
 // ---------- 週の計算 ----------
@@ -107,7 +107,7 @@ function daySummary(d) {
   return parts.join("・");
 }
 
-// ---------- よく出る言葉 ----------
+// ---------- 頻出言葉 ----------
 
 // 漢字・カタカナ・英字のまとまりを言葉として数える(ひらがなだけの言葉は数えない)
 const STOP_WORDS = new Set([
@@ -311,7 +311,7 @@ function renderMarks() {
     `<div class="rv-cmp bad"><div class="being-label">× 動けなかった日</div><ul>${list(group("bad"))}</ul></div>`;
 }
 
-// 4. よく出る言葉
+// 4. 頻出言葉
 function renderWords() {
   const el = document.getElementById("rvWords");
   document.getElementById("rvWordWeekBtn").classList.toggle("on", reviewWordScope === "week");
@@ -459,7 +459,7 @@ function buildReviewMarkdown() {
     "",
     // 日記タブはこの見出しを探して「今週試すこと」を出す(見出しの文字は変えない)
     "## 6. 次の週で試すこと",
-    v("rvNextTrial").replace(/\s*\n\s*/g, " ") || "(なし)",
+    ...(v("rvNextTrial") ? v("rvNextTrial").split("\n").map((l) => l.trim()).filter(Boolean) : ["(なし)"]), // 1行に1つ
     "",
   ].join("\n");
 }

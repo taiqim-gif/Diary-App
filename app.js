@@ -35,7 +35,7 @@ let dayAct = ""; // 今日は動けたか "動けた" / "動けなかった" / "
 let trialChecks = {}; // 試すことのチェック 項目のキー → "1"〜"5"(5段階)
 let trialNotes = {}; // 試すことのひとこと 項目のキー → 文
 let trialItems = []; // チェックする「試すこと」 [{ key, kind: "prev"|"week", date, text }]
-let weekTrialCache = {}; // 振り返りのキー → 次の週で試すこと(何度も読みに行かないように)
+let weekTrialCache = {}; // 振り返りのキー → 次の週で試すこと(1行=1項目の配列。何度も読みに行かないように)
 
 // ---------- ユーティリティ ----------
 
@@ -480,10 +480,10 @@ function entryDate() {
 
 // 振り返りの「## 6. 次の週で試すこと」の中身を取り出す
 function parseNextTrial(text) {
-  const m = (text || "").replace(/\r\n/g, "\n").match(/^## 6\. 次の週で試すこと\n([\s\S]*?)(?=\n## |$)/m);
-  if (!m) return "";
-  const line = m[1].split("\n").map((l) => l.trim()).find((l) => l);
-  return line && line !== "(なし)" ? line : "";
+  const m = (text || "").replace(/\r\n/g, "\n").match(/^## 6\. 次の週で試すこと\n([\s\S]*?)(?=\n## |(?![\s\S]))/m); // 次の見出しか、ファイルの終わりまで
+  if (!m) return [];
+  // 1行に1つ。「- 」が付いていれば外す
+  return m[1].split("\n").map((l) => l.trim().replace(/^[-*]\s+/, "")).filter((l) => l && l !== "(なし)");
 }
 
 async function loadTrialChecks() {
@@ -518,7 +518,10 @@ async function loadTrialChecks() {
         const { content: rv } = await githubGetFile(settings, `analysis/review/${key}.md`);
         weekTrialCache[key] = parseNextTrial(rv);
       }
-      if (weekTrialCache[key]) items.push({ key: `w#${key}`, kind: "week", date: key, text: weekTrialCache[key] });
+      // 1行=1項目。1つ目のキーは前と同じ(書きかけの点を引き継ぐ)
+      (weekTrialCache[key] || []).forEach((text, i) => {
+        items.push({ key: i ? `w#${key}#${i}` : `w#${key}`, kind: "week", date: key, idx: i, text });
+      });
     }
 
     trialItems = items;
@@ -762,20 +765,23 @@ async function saveTrialEdit(it, newText) {
     await githubPutFile(s, path, next, sha, `diary: ${it.date} 試すことを修正`);
     viewCache = { content: next };
   } else {
-    // 前の週の振り返りの「## 6. 次の週で試すこと」の1行目を書き換える
+    // 前の週の振り返りの「## 6. 次の週で試すこと」の idx 番目の行を書き換える
     const path = `analysis/review/${it.date}.md`;
     const { content, sha } = await githubGetFile(s, path);
     const lines = (content || "").replace(/\r\n/g, "\n").split("\n");
     const h = lines.findIndex((l) => /^## 6\. 次の週で試すこと/.test(l));
     let j = h + 1;
-    while (h !== -1 && j < lines.length && !lines[j].trim()) j++;
+    let n = -1;
+    for (; h !== -1 && j < lines.length && !lines[j].startsWith("## "); j++) {
+      if (lines[j].trim() && lines[j].trim() !== "(なし)" && ++n === (it.idx || 0)) break;
+    }
     if (h === -1 || j >= lines.length || lines[j].startsWith("## ")) {
       throw new Error("振り返りの「次の週で試すこと」が見つかりません");
     }
     const mark = (lines[j].match(/^\s*[-*]\s+/) || [""])[0]; // 「- 」が付いていれば残す
     lines[j] = mark + newText;
     await githubPutFile(s, path, lines.join("\n"), sha, `review: ${it.date} 今週試すことを修正`);
-    weekTrialCache[it.date] = newText;
+    if (weekTrialCache[it.date]) weekTrialCache[it.date][it.idx || 0] = newText;
   }
 }
 
@@ -1073,7 +1079,9 @@ async function handleSave() {
   const title = document.getElementById("titleInput").value.trim();
   const body = safeText(document.getElementById("bodyInput").value);
   const answer = safeText(document.getElementById("hintAnswer").value);
-  const trial = document.getElementById("trialInput").value.trim().replace(/\s*\n\s*/g, " ");
+  // 試すことは1行に1つ。改行で分けた行が、それぞれ1項目になる
+  const trials = document.getElementById("trialInput").value.split("\n").map((l) => l.trim()).filter(Boolean);
+  const trial = trials.join(" ");
   const condition = document.getElementById("conditionSelect").value;
   const sleep = document.getElementById("sleepInput").value;
 
@@ -1111,7 +1119,7 @@ async function handleSave() {
       chunks.push(`- **Q:** ${hint.text}\n  - ${a}`);
     }
     if (results.length) chunks.push(results.join("\n"));
-    if (trial) chunks.push(`- **試すこと:** ${trial}`);
+    if (trials.length) chunks.push(trials.map((t) => `- **試すこと:** ${t}`).join("\n"));
     const heading = `${hm} ${title || "(タイトルなし)"}`;
     const entry = chunks.join("\n\n");
 

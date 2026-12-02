@@ -160,15 +160,15 @@ function renderGoalLinks() {
   const nowKey = goalMonthKey(0);
   const monthText = monthGoalsText(nowKey);
 
-  // 日記「明日へ」: 今月の目標と、今週試すこと
-  const week = (typeof trialItems !== "undefined" ? trialItems : []).find((x) => x.kind === "week");
+  // 日記「明日へ」: 今月の目標と、今週試すこと(1行=1項目)
+  const weeks = (typeof trialItems !== "undefined" ? trialItems : []).filter((x) => x.kind === "week");
   // 上の段の目標を「↑ 今月: …」の1行で出す(つながりの全体は上の木)
   // 今月の目標は、1目標1行で出す
   const monthList = monthText ? monthText.split("\n") : [];
   let html = monthList.length
     ? `<div class="gl-row"><span class="gl-k">↑ 今月</span><ul class="gl-list">${monthList.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul></div>`
     : linkRow("↑ 今月", "", "今月の目標がまだありません。");
-  if (week) html += linkRow("↑ 今週", week.text, "");
+  if (weeks.length) html += linkRow("↑ 今週", weeks.map((w) => w.text).join("\n"), "");
   setLink("linkDiary", html);
 
   // 振り返り「次へ」: 今月の目標
@@ -176,7 +176,7 @@ function renderGoalLinks() {
 
   // 目標「決める」: 1年の目標 /「1年の目標」: 5年後
   setLink("linkGoalMonth", linkRow("↑ 1年", yearGoalsText(nowKey.slice(0, 4)), "1年の目標がまだありません。"));
-  setLink("linkGoalYear", linkRow("↑ 5年後", linesOf(goalData.goal5).join(" ／ "), "5年後の目標がまだありません。"));
+  setLink("linkGoalYear", linkRow("↑ 5年後", linesOf(goalData.goal5).join("\n"), "5年後の目標がまだありません。"));
 
   // 目標タブの中は、上の「つながり」の図(renderGoalTree)にまとめた
   renderGoalTree();
@@ -267,8 +267,8 @@ function renderGoalTree() {
   html += treeRow(["先月", "今月", "来月"][goalMonthOffset + 1] || `${mm}月`, `${mm}月`, mItems);
 
   // 今週試すこと(今月を見ているときだけ)
-  const week = (typeof trialItems !== "undefined" ? trialItems : []).find((x) => x.kind === "week");
-  if (goalMonthOffset === 0 && week) html += treeRow("今週", "試すこと", [escapeHtml(week.text)]);
+  const weeks = (typeof trialItems !== "undefined" ? trialItems : []).filter((x) => x.kind === "week");
+  if (goalMonthOffset === 0 && weeks.length) html += treeRow("今週", "試すこと", weeks.map((w) => escapeHtml(w.text)));
   el.innerHTML = html;
 }
 
@@ -338,13 +338,13 @@ function renderGoalChain() {
   }
   setChain("chainMonth", monthGoalsText(nowKey), "未定");
   addChainDetail(nowKey); // 年・月の段に、目標の画面でだけ見える達成数・状態を足す
-  const week = items.find((x) => x.kind === "week");
-  setChain("chainWeek", week && week.text, "未定");
-  const day = items.filter((x) => x.kind === "prev").map((x) => x.text).join(" ／ ");
+  const week = items.filter((x) => x.kind === "week").map((x) => x.text).join("'+N+'");
+  setChain("chainWeek", week, "未定");
+  const day = items.filter((x) => x.kind === "prev").map((x) => x.text).join("'+N+'");
   setChain("chainDay", day, "未定");
   // 10年後・5年後(目標の画面のときだけ見える段)
-  setChain("chain10", linesOf(goalData.goal10).join(" ／ "), "未定");
-  setChain("chain5", linesOf(goalData.goal5).join(" ／ "), "未定");
+  setChain("chain10", linesOf(goalData.goal10).join("\n"), "未定");
+  setChain("chain5", linesOf(goalData.goal5).join("\n"), "未定");
 }
 
 // 目標の画面のときだけ、年の段に達成数、月の段に状態を足す(ほかの画面では CSS で隠す)

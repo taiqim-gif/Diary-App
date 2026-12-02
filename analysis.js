@@ -1,4 +1,4 @@
-// ④ 分析タブ(よく出る言葉のランキング・動けた日と動けなかった日の比べ)
+// ④ 分析タブ(頻出言葉のランキング・動けた日と動けなかった日の比べ)
 // app.js と review.js の関数(loadDiary, parseDayBlocks, dayInfo, countWords, md など)を使う
 // 日記を読むだけで、GitHubには何も書かない
 
@@ -46,7 +46,7 @@ async function openAnalysisTab() {
   }
 }
 
-// ---------- 1. よく出る言葉 ----------
+// ---------- 1. 頻出言葉 ----------
 
 function renderAnWords() {
   const el = document.getElementById("anWords");

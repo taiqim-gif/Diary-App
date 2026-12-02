@@ -471,7 +471,8 @@ async function loadFeedbackList() {
     const items = [];
     lists[0].forEach((f) => f.type === "file" && /\.md$/.test(f.name) && items.push({ kind: "Claudeのチェック", f }));
     lists[1].forEach((f) => f.type === "file" && /\.md$/.test(f.name) && items.push({ kind: "自分の振り返り", f }));
-    items.sort((a, b) => (a.f.name < b.f.name ? 1 : a.f.name > b.f.name ? -1 : a.kind < b.kind ? -1 : 1));
+    // 日付に直して新しい順(名前のままだと週の分析が毎日のチェックより前に来るため)
+    items.splice(0, items.length, ...sortFeedbackFiles(items, (x) => x.f.name));
     el.innerHTML = "";
     if (!items.length) {
       el.textContent = "まだありません";
@@ -485,7 +486,8 @@ async function loadFeedbackList() {
         openDocModal(f.name, "読み込み中...");
         try {
           const { content } = await githubGetFile(s, f.path);
-          openDocModal(f.name.replace(/\.md$/, "") + "(" + kind + ")", content || "(空)");
+          const view = kind === "Claudeのチェック" ? feedbackForView(f.name, content) : content;
+          openDocModal(f.name.replace(/\.md$/, "") + "(" + kind + ")", view || "(空)");
         } catch (e) {
           openDocModal(f.name, "エラー: " + e.message);
         }

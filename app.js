@@ -1414,19 +1414,99 @@ async function loadRecent() {
 // Claudeのチェック: feedback/ の一番新しいものの最初の数行
 let latestFeedback = null;
 
+// ---------- Claudeのチェックの並び順・表示 ----------
+// ファイル名は2種類: 毎日「2026-12-02.md」、週の分析「2026-W48c.md」
+// 名前のままだと「W」が数字より後ろに並び、週の分析が一番新しく見えてしまうので、日付に直して比べる
+
+const CHECK_PC_FROM = "2026-12-22"; // この日から毎日のチェックはPCが翌朝6時に作る(クラウド版をやめるため)
+
+function isWeeklyFeedback(name) {
+  return /^\d{4}-W\d{2}/.test(name);
+}
+
+// 並べるための文字: 毎日はその日付、週の分析はその週の日曜の日付(同じ日なら週の分析を後に)
+function fbSortKey(name) {
+  const d = name.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (d) return d[1] + " a";
+  const w = name.match(/^(\d{4})-W(\d{2})(.*?)(\.md)?$/);
+  if (!w) return name;
+  const jan4 = new Date(Number(w[1]), 0, 4);
+  const monday = new Date(jan4.getFullYear(), 0, 4 - ((jan4.getDay() + 6) % 7)); // 第1週の月曜
+  const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7 * (Number(w[2]) - 1) + 6);
+  return dateKey(sunday) + " b" + w[3];
+}
+
+// 新しい順に並べる(元の配列は変えない)
+function sortFeedbackFiles(files, nameOf = (f) => f.name) {
+  return files.slice().sort((a, b) => (fbSortKey(nameOf(a)) < fbSortKey(nameOf(b)) ? 1 : -1));
+}
+
+// 画面に出す中身: 週の分析は「今週の気づき」「更新案」「来週の質問案」だけ(ファイルの中身はそのまま)
+const FB_WEEK_KEEP = ["今週の気づき", "更新案", "来週の質問案"];
+function feedbackForView(name, content) {
+  const text = (content || "").replace(/\r\n/g, "\n");
+  if (!isWeeklyFeedback(name)) return text;
+  const lines = text.split("\n");
+  const out = [];
+  let keep = false;
+  lines.forEach((l, i) => {
+    if (i === 0 && l.startsWith("# ")) return out.push(l, "");
+    if (l.startsWith("## ")) keep = FB_WEEK_KEEP.some((k) => l.slice(3).startsWith(k));
+    if (keep) out.push(l);
+  });
+  if (out.length <= 2) return text; // 見出しが見つからない古い形は全部出す
+  out.push("", "(作業メモ・記事との関連・タグ案などは省略。ファイルには残っています)");
+  return out.join("\n").replace(/\n{3,}/g, "\n\n");
+}
+
+// 次にいつ届くか(毎日のチェックと週の分析)
+function nextCheckText(files, wroteToday) {
+  const now = new Date();
+  const today = todayStr();
+  const names = files.map((f) => f.name);
+  const hasToday = names.some((n) => n.startsWith(today));
+  const lines = [];
+  if (today >= CHECK_PC_FROM) {
+    // PC版: 前の日の分を、翌朝6時ごろに作る(PCが切れていたら次に起動したとき)
+    lines.push("毎日: " + (wroteToday ? "今日の分は明日の朝6時ごろ" : "日記を書くと、翌朝6時ごろに届きます"));
+  } else if (hasToday) {
+    lines.push("毎日: 次は明日 22時ごろ");
+  } else {
+    lines.push("毎日: 次は今日 22時ごろ" + (wroteToday ? "" : "(22時までに日記を書くと読まれます)"));
+  }
+  // 週の分析は日曜の22時ごろ。今週の分が届いていれば次の日曜
+  const thisWeek = typeof isoWeekKey === "function" ? isoWeekKey(now) : "";
+  const gotWeek = thisWeek && names.some((n) => n.startsWith(thisWeek));
+  const add = gotWeek ? 7 - now.getDay() || 7 : (7 - now.getDay()) % 7;
+  const sun = new Date(now.getFullYear(), now.getMonth(), now.getDate() + add);
+  lines.push("週の分析: " + (add === 0 ? "今日" : shortDateJp(dateKey(sun))) + " 22時ごろ");
+  return lines.join("\n");
+}
+
 async function loadFeedbackPreview() {
   const body = document.getElementById("fbBody");
   const btn = document.getElementById("fbOpenBtn");
   const dateEl = document.getElementById("fbDate");
+  const nextEl = document.getElementById("fbNext");
   btn.style.display = "none";
   dateEl.textContent = "";
+  nextEl.textContent = "";
   body.textContent = "読み込み中...";
   try {
     const s = loadSettings();
-    const files = (await githubListFolder(s, "feedback").catch(() => []))
-      .filter((f) => f.type === "file" && /\.md$/.test(f.name))
-      .sort((a, b) => (a.name < b.name ? 1 : -1));
-    latestFeedback = files[0] || null;
+    const files = sortFeedbackFiles(
+      (await githubListFolder(s, "feedback").catch(() => [])).filter((f) => f.type === "file" && /\.md$/.test(f.name))
+    );
+    // 次にいつ届くか(今日の日記を書いたかで言い方を変える)
+    let wrote = false;
+    try {
+      wrote = hasTodayEntry(await loadDiary(false));
+    } catch (e) {
+      /* 読めなくても出す */
+    }
+    nextEl.textContent = nextCheckText(files, wrote);
+    // ここに出すのは毎日のチェック(短い1行)。なければ週の分析
+    latestFeedback = files.find((f) => !isWeeklyFeedback(f.name)) || files[0] || null;
     if (!latestFeedback) {
       body.textContent = "まだ届いていません";
       return;

@@ -403,8 +403,7 @@ async function collectNextTasks() {
   }
 
   // 6. Claudeのチェックが届いた(まだ読んでいないもの)
-  const fbFiles = (feedback || []).filter((f) => f.type === "file" && /\.md$/.test(f.name));
-  fbFiles.sort((a, b) => (a.name < b.name ? 1 : -1));
+  const fbFiles = sortFeedbackFiles((feedback || []).filter((f) => f.type === "file" && /\.md$/.test(f.name)));
   const unread = fbFiles.find((f) => !st.done["fb-" + f.name]);
   if (unread) {
     const m = unread.name.match(/\d{4}-\d{2}-\d{2}/);
@@ -414,7 +413,7 @@ async function collectNextTasks() {
       prio: 5,
       role: "other",
       when: "毎晩 22時",
-      title: "Claudeのチェックが届きました",
+      title: isWeeklyFeedback(unread.name) ? "Claudeの週の分析が届きました" : "Claudeのチェックが届きました",
       steps: [
         { text: `「${unread.name.replace(/\.md$/, "")}」を読む`, act: ["読む", () => openFeedback(unread)] },
         { text: "次に試すことを、日記の「試すこと」に書くか決める" },
@@ -449,7 +448,7 @@ async function openFeedback(f) {
   openDocModal(f.name, "読み込み中...");
   try {
     const { content } = await githubGetFile(s, f.path);
-    openDocModal(f.name.replace(/\.md$/, "") + "(Claudeのチェック)", content || "(空)");
+    openDocModal(f.name.replace(/\.md$/, "") + "(Claudeのチェック)", feedbackForView(f.name, content) || "(空)");
   } catch (e) {
     openDocModal(f.name, "エラー: " + e.message);
   }

@@ -229,8 +229,8 @@ function renderReviewDays() {
     const items = d.titles.length ? d.titles : [d.free || "(見出しなし)"];
     row.innerHTML =
       `<div class="rv-day-head"><strong>${escapeHtml(md(d.date))}</strong>` +
-      `<span class="snippet">${escapeHtml(daySummary(d))}</span>` +
-      `<button class="small-btn rv-read">読む</button></div>`;
+      `<button class="small-btn rv-read">読む</button>` +
+      `<span class="snippet">${escapeHtml(daySummary(d))}</span></div>`;
     items.forEach((t) => {
       const b = document.createElement("button");
       b.className = "rv-pick";
@@ -339,9 +339,9 @@ function renderTrials() {
     const day = reviewDays.find((d) => d.date === t.date);
     const cond = day && daySummary(day);
     box.innerHTML =
-      `<div><span class="cat-label">${t.when} ${escapeHtml(md(t.date))}</span> ${escapeHtml(t.text)}</div>` +
-      `<div class="rv-trial-res">→ ${score} ${note}</div>` +
-      (cond ? `<div class="rv-cond">その日: ${escapeHtml(cond)}</div>` : "");
+      `<div><span class="cat-label">${escapeHtml(md(t.date))}</span> ${escapeHtml(t.text)}` +
+      (cond ? `<span class="rv-cond">${escapeHtml(cond)}</span>` : "") + `</div>` +
+      `<div class="rv-trial-res">→ ${score} ${note}</div>`;
     el.appendChild(box);
   });
 }

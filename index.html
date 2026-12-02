@@ -480,6 +480,8 @@
   .goal-link:empty { display: none; }
   .goal-link .gl-h { font-size: 0.72rem; font-weight: 700; color: var(--accent); }
   .goal-link .gl-row { display: flex; gap: 6px; }
+  /* 1年・月の目標は1目標1行(改行で区切る)なので、改行をそのまま出す */
+  .goal-link .gl-row > span, #chainYear, #chainMonth, .chain-short { white-space: pre-line; }
   .goal-link .gl-k { flex: none; font-weight: 700; color: var(--accent); }
   /* 今月の目標を1目標1行で */
   .goal-link .gl-list { margin: 0; padding-left: 1.1em; }
@@ -743,7 +745,8 @@
   }
   .rv-trial { padding: 8px 0; border-top: 1px solid var(--border); font-size: 0.9rem; }
   .rv-trial:first-child { border-top: none; }
-  .rv-trial input { margin: 6px 0 0; }
+  .rv-trial-res { margin-top: 4px; }
+  .rv-score { display: inline-block; min-width: 1.6em; padding: 0 6px; border-radius: 6px; background: var(--accent); color: var(--on-accent); font-weight: 700; text-align: center; }
   /* 答え合わせの✏️(その場で直す) */
   .trial-line { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
   /* 長押しで直せる行: 文字選択やコピーのメニューを出さない。押している間は色を変える */
@@ -1017,7 +1020,7 @@
 
     <div class="card">
       <div class="step-head">答え合わせ</div>
-      <label class="field-label">この週の「試すこと」の結果</label>
+      <label class="field-label">日記で付けた「試すこと」の点 <span class="snippet">(5段階)</span></label>
       <div id="rvTrials"></div>
     </div>
 
@@ -1048,7 +1051,7 @@
 
     <div class="card">
       <div class="step-head">見つける</div>
-      <label class="field-label">よく出る言葉 → 自分ルールの候補</label>
+      <label class="field-label">頻出言葉 → 自分ルールの候補</label>
       <div class="seg" style="margin-bottom:8px;">
         <button class="seg-btn" id="rvWordWeekBtn">この週</button>
         <button class="seg-btn" id="rvWordAllBtn">全期間</button>
@@ -1273,13 +1276,13 @@
   </div>
 </div>
 
-<script src="questions.js?v=20261201f"></script>
-<script src="jma-weather.js?v=20261201f"></script>
-<script src="app.js?v=20261201f"></script>
-<script src="review.js?v=20261201f"></script>
-<script src="goal.js?v=20261201f"></script>
-<script src="analysis.js?v=20261201f"></script>
-<script src="next.js?v=20261201f"></script>
-<script src="sound.js?v=20261201f"></script>
+<script src="questions.js?v=20261202a"></script>
+<script src="jma-weather.js?v=20261202a"></script>
+<script src="app.js?v=20261202a"></script>
+<script src="review.js?v=20261202a"></script>
+<script src="goal.js?v=20261202a"></script>
+<script src="analysis.js?v=20261202a"></script>
+<script src="next.js?v=20261202a"></script>
+<script src="sound.js?v=20261202a"></script>
 </body>
 </html>

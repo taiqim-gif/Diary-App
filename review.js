@@ -7,6 +7,7 @@ const FEEDBACK_FOLDER = "feedback"; // Claudeのチェックの置き場
 let reviewWeek = null; // { key: "2026-W48", start, end }
 let reviewDays = []; // その週の日記(1日1件)
 let reviewPrevTrials = []; // 先週の「試すこと」
+let reviewDiaryText = ""; // 日記.md の全文(答え合わせの点を探す)
 let reviewMarks = {}; // 日付 → "good"(動けた) / "bad"(動けなかった)
 let reviewWordScope = "week"; // よく出る言葉の範囲 "week" / "all"
 let reviewExistingSha = null; // その週の振り返りが保存済みなら、その版
@@ -158,9 +159,8 @@ function reviewDraftKey() {
 
 function saveReviewDraft() {
   if (!reviewWeek) return;
-  const d = { marks: reviewMarks, trials: {} };
+  const d = { marks: reviewMarks };
   REVIEW_FIELDS.forEach((id) => (d[id] = document.getElementById(id).value));
-  document.querySelectorAll(".rv-trial-result").forEach((el) => (d.trials[el.dataset.key] = el.value));
   lsSet(reviewDraftKey(), JSON.stringify(d));
 }
 
@@ -195,7 +195,7 @@ async function openReviewTab(offset) {
   document.getElementById("rvNextWeekLabel").textContent =
     `${md(dateKey(dayAdd(reviewWeek.start, 7)))}〜${md(dateKey(dayAdd(reviewWeek.start, 13)))}`;
 
-  const trialDraft = loadReviewDraft();
+  loadReviewDraft();
   const daysEl = document.getElementById("rvDays");
 
   if (!hasSettings(loadSettings())) {
@@ -205,6 +205,7 @@ async function openReviewTab(offset) {
   daysEl.textContent = "読み込み中...";
   try {
     const content = await loadDiary(true);
+    reviewDiaryText = content;
     reviewDays = daysInRange(content, reviewWeek.start, reviewWeek.end);
     reviewPrevTrials = daysInRange(content, dayAdd(reviewWeek.start, -7), dayAdd(reviewWeek.start, -1));
     // 日記で「動けた/動けなかった」を押してある日は、最初からその印を付けておく
@@ -214,7 +215,7 @@ async function openReviewTab(offset) {
     renderReviewDays();
     renderMarks();
     renderWords();
-    renderTrials(trialDraft);
+    renderTrials();
     checkSavedReview();
     loadFeedbackList();
   } catch (e) {
@@ -339,29 +340,50 @@ function renderWords() {
   });
 }
 
-// 5. 先週の「試すこと」の結果
-function renderTrials(draft) {
-  const el = document.getElementById("rvTrials");
-  el.innerHTML = "";
+// 5. 試すことの答え合わせ(日記で付けた5段階の点を並べて見るだけ。ここでは書かない)
+// 日記の行の形: 「- **試すことの結果:** 4(2026-11-30「試すこと」) ひとこと」
+function trialScoreOf(date, text) {
+  const lines = reviewDiaryText.split("\n").filter((l) => l.includes("**試すことの結果:**") && l.includes(`「${text}」`));
+  const line = lines.find((l) => l.includes(`(${date}「`)) || lines[0];
+  if (!line) return null;
+  const m = line.match(/\*\*試すことの結果:\*\*\s*(できた|できなかった|[1-5])?[^)）]*[)）]?\s*(.*)$/);
+  return m ? { score: m[1] || "", note: (m[2] || "").trim() } : null;
+}
+
+// 画面と保存で使う、答え合わせの一覧
+function trialList() {
   const all = [];
   reviewPrevTrials.forEach((d) => d.trials.forEach((t) => all.push({ date: d.date, text: t, when: "先週" })));
   reviewDays.forEach((d) => d.trials.forEach((t) => all.push({ date: d.date, text: t, when: "今週" })));
+  return all.map((t) => ({ ...t, res: trialScoreOf(t.date, t.text) }));
+}
+
+function trialResultText(res) {
+  if (!res || (!res.score && !res.note)) return "まだ付けていません";
+  return [res.score, res.note].filter(Boolean).join(" ");
+}
+
+function renderTrials() {
+  const el = document.getElementById("rvTrials");
+  el.innerHTML = "";
+  const all = trialList();
   if (!all.length) {
     el.innerHTML = "<span class='snippet'>この週と前の週に「試すこと」はありません</span>";
     return;
   }
-  all.forEach((t, i) => {
-    const key = `${t.date}#${i}`;
+  all.forEach((t) => {
     const box = document.createElement("div");
     box.className = "rv-trial";
+    const done = t.res && (t.res.score || t.res.note);
+    const score = t.res && t.res.score
+      ? `<span class="rv-score">${escapeHtml(t.res.score)}</span>`
+      : "";
+    const note = done
+      ? escapeHtml(t.res.note || "")
+      : "<span class='snippet'>まだ付けていません(日記の答え合わせで付けます)</span>";
     box.innerHTML =
       `<div><span class="cat-label">${t.when} ${escapeHtml(md(t.date))}</span> ${escapeHtml(t.text)}</div>` +
-      `<input type="text" class="rv-trial-result" placeholder="結果(どうだったか)">`;
-    const input = box.querySelector("input");
-    input.dataset.key = key;
-    input.dataset.label = `${md(t.date)} ${t.text}`;
-    input.value = (draft && draft[key]) || "";
-    input.addEventListener("input", saveReviewDraft);
+      `<div class="rv-trial-res">→ ${score} ${note}</div>`;
     el.appendChild(box);
   });
 }
@@ -405,9 +427,7 @@ function buildReviewMarkdown() {
   const words = countWords(reviewDays.map((d) => d.text))
     .map(([w, n]) => `${w}(${n}日)`)
     .join("、");
-  const trials = [...document.querySelectorAll(".rv-trial-result")].map(
-    (el) => `- ${el.dataset.label} → 結果: ${el.value.trim() || "(未記入)"}`
-  );
+  const trials = trialList().map((t) => `- ${md(t.date)} ${t.text} → 結果: ${trialResultText(t.res)}`);
   const now = new Date();
   return [
     `# ${reviewWeek.key} の振り返り`,
@@ -429,8 +449,8 @@ function buildReviewMarkdown() {
     `- 動けなかった日: ${group("bad")}`,
     line("違い(誰に会い、何を読み、どんな予定だったか)", v("rvDiff")),
     "",
-    "## 4. よく出た言葉と自分ルールの候補",
-    `- 今週よく出た言葉: ${words || "(なし)"}`,
+    "## 4. 頻出言葉と自分ルールの候補",
+    `- 今週の頻出言葉: ${words || "(なし)"}`,
     "- 自分ルールの候補:",
     ...(v("rvRules") ? v("rvRules").split("\n").map((l) => "  " + l) : ["  (なし)"]),
     "",

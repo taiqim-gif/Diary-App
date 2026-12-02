@@ -226,7 +226,7 @@ async function renderAnalysisBoxes() {
     } else {
       const words = countWords(days.map((d) => d.text)).slice(0, 5);
       html += `<div>日記 ${days.length}日分</div>`;
-      html += `<div>よく出た言葉: ${words.length ? words.map(([w, n]) => `${escapeHtml(w)} ${n}日`).join("・") : "まだありません"}</div>`;
+      html += `<div>頻出言葉: ${words.length ? words.map(([w, n]) => `${escapeHtml(w)} ${n}日`).join("・") : "まだありません"}</div>`;
       const g = actSummary(days, "動けた");
       const b = actSummary(days, "動けなかった");
       if (g || b) {

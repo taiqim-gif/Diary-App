@@ -140,12 +140,12 @@ function linkRow(label, text, emptyMsg) {
 function monthGoalsText(key) {
   const m = goalData && goalData.months[key];
   const list = ((m && m.goals) || []).map((x) => String(x.text || "").trim()).filter(Boolean);
-  return list.join(" ／ ");
+  return list.join("\n"); // 1目標1行(表示も改行)
 }
 
 function yearGoalsText(key) {
   const y = goalData && goalData.years[key];
-  return String((y && y.goals) || "").split("\n").map((x) => x.trim()).filter(Boolean).join(" ／ ");
+  return String((y && y.goals) || "").split("\n").map((x) => x.trim()).filter(Boolean).join("\n"); // 1目標1行(表示も改行)
 }
 
 function setLink(id, html) {
@@ -164,7 +164,7 @@ function renderGoalLinks() {
   const week = (typeof trialItems !== "undefined" ? trialItems : []).find((x) => x.kind === "week");
   // 上の段の目標を「↑ 今月: …」の1行で出す(つながりの全体は上の木)
   // 今月の目標は、1目標1行で出す
-  const monthList = monthText ? monthText.split(" ／ ") : [];
+  const monthList = monthText ? monthText.split("\n") : [];
   let html = monthList.length
     ? `<div class="gl-row"><span class="gl-k">↑ 今月</span><ul class="gl-list">${monthList.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul></div>`
     : linkRow("↑ 今月", "", "今月の目標がまだありません。");
@@ -354,7 +354,7 @@ function addChainDetail(nowKey) {
   const yEl = document.getElementById("chainYear");
   if (yEl && yGoals.length) {
     yEl.innerHTML =
-      `<span class="chain-short">${escapeHtml(yGoals.join(" ／ "))}</span>` +
+      `<span class="chain-short">${escapeHtml(yGoals.join("\n"))}</span>` +
       yGoals.map((yg) => {
         const p = yearProgress(yKey, yg);
         return `<span class="chain-full">${escapeHtml(yg)} <small>達成 ${p.done}/${p.all}</small></span>`;
@@ -365,7 +365,7 @@ function addChainDetail(nowKey) {
   const mEl = document.getElementById("chainMonth");
   if (mEl && goals.length) {
     mEl.innerHTML =
-      `<span class="chain-short">${escapeHtml(goals.map((g) => g.text.trim()).join(" ／ "))}</span>` +
+      `<span class="chain-short">${escapeHtml(goals.map((g) => g.text.trim()).join("\n"))}</span>` +
       goals.map((g) => {
         const linked = g.for && yGoals.includes(g.for);
         return `<span class="chain-full">・${escapeHtml(g.text.trim())} <small>[${escapeHtml(g.state || "未着手")}]</small>${linked ? "" : ` <small class="chain-warn">⚠ 1年の目標を選んでいない</small>`}</span>`;

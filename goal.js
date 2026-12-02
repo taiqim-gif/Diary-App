@@ -368,9 +368,24 @@ function addChainDetail(nowKey) {
       `<span class="chain-short">${escapeHtml(goals.map((g) => g.text.trim()).join("\n"))}</span>` +
       goals.map((g) => {
         const linked = g.for && yGoals.includes(g.for);
-        return `<span class="chain-full">・${escapeHtml(g.text.trim())} <small>[${escapeHtml(g.state || "未着手")}]</small>${linked ? "" : ` <small class="chain-warn">⚠ 1年の目標を選んでいない</small>`}</span>`;
+        // どの1年の目標のためか(つながり先)。未選択なら押して選ぶ
+        const to = linked
+          ? ` <small class="chain-to">→ ${escapeHtml(g.for)}</small>`
+          : ` <small class="chain-warn" data-fix-for="${m.goals.indexOf(g)}">→ ⚠ 未選択(押して選ぶ)</small>`;
+        return `<span class="chain-full">・${escapeHtml(g.text.trim())} <small>[${escapeHtml(g.state || "未着手")}]</small>${to}</span>`;
       }).join("");
   }
+}
+
+// 今月の月の目標の「どの1年の目標のため？」の欄まで移り、選べるように開く
+function openForSelect(i) {
+  openGoalAt(0, 0);
+  setTimeout(() => {
+    const sel = document.getElementById("glFor" + i);
+    if (!sel) return;
+    sel.scrollIntoView({ behavior: "smooth", block: "center" });
+    sel.focus();
+  }, 150);
 }
 
 // 大きな目標(5年後〜30年後・あり方)を開いて、そこまでずらす
@@ -385,8 +400,10 @@ function openBigGoals() {
 }
 
 document.querySelectorAll("#goalChain [data-go]").forEach((b) =>
-  b.addEventListener("click", () => {
+  b.addEventListener("click", (e) => {
     const go = b.dataset.go;
+    const fix = e.target.closest("[data-fix-for]");
+    if (fix) return openForSelect(Number(fix.dataset.fixFor));
     if (go === "year") openGoalAt(0, 0);
     else if (go === "month") openGoalAt(0, 0);
     else if (go === "week") openReviewAt(0);
@@ -467,6 +484,8 @@ function renderGoalMonth() {
       `<option value="">${yGoals.length ? `${yy}年のどの目標のため？` : `${yy}年の目標がまだありません`}</option>` +
       yGoals.map((t) => `<option>${escapeHtml(t)}</option>`).join("");
     sel.value = yGoals.includes(g.for) ? g.for : "";
+    sel.id = "glFor" + i;
+    sel.classList.toggle("need", !sel.value && yGoals.length > 0); // 未選択はオレンジの枠
     sel.addEventListener("change", () => {
       monthOf(key).goals[i].for = sel.value;
       saveGoalDraft();

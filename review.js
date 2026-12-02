@@ -6,7 +6,6 @@ const FEEDBACK_FOLDER = "feedback"; // Claudeのチェックの置き場
 
 let reviewWeek = null; // { key: "2026-W48", start, end }
 let reviewDays = []; // その週の日記(1日1件)
-let reviewPrevTrials = []; // 先週の「試すこと」
 let reviewDiaryText = ""; // 日記.md の全文(答え合わせの点を探す)
 let reviewMarks = {}; // 日付 → "good"(動けた) / "bad"(動けなかった)
 let reviewWordScope = "week"; // 頻出言葉の範囲 "week" / "all"
@@ -207,7 +206,6 @@ async function openReviewTab(offset) {
     const content = await loadDiary(true);
     reviewDiaryText = content;
     reviewDays = daysInRange(content, reviewWeek.start, reviewWeek.end);
-    reviewPrevTrials = daysInRange(content, dayAdd(reviewWeek.start, -7), dayAdd(reviewWeek.start, -1));
     // 日記で「動けた/動けなかった」を押してある日は、最初からその印を付けておく
     reviewDays.forEach((d) => {
       if (!(d.date in reviewMarks) && d.act) reviewMarks[d.date] = d.act === "動けた" ? "good" : "bad";
@@ -216,6 +214,7 @@ async function openReviewTab(offset) {
     renderMarks();
     renderWords();
     renderTrials();
+    redrawPast("pastReview"); // 週を変えたら「これまで」も出し直す
     checkSavedReview();
     loadFeedbackList();
   } catch (e) {
@@ -341,22 +340,21 @@ function renderWords() {
 }
 
 // 5. 試すことの答え合わせ(日記で付けた5段階の点を並べて見るだけ。ここでは書かない)
-// 日記の行の形: 「- **試すことの結果:** 4(2026-11-30「試すこと」) ひとこと」
-function trialScoreOf(date, text) {
-  const lines = reviewDiaryText.split("\n").filter((l) => l.includes("**試すことの結果:**") && l.includes(`「${text}」`));
-  const line = lines.find((l) => l.includes(`(${date}「`)) || lines[0];
-  if (!line) return null;
-  const m = line.match(/\*\*試すことの結果:\*\*\s*(できた|できなかった|[1-5])?[^)）]*[)）]?\s*(.*)$/);
-  return m ? { score: m[1] || "", note: (m[2] || "").trim() } : null;
-}
+// 出すのはこの週の分だけ。前の週より古い分は、下の「これまで」(参照用)で見る
 
-// 画面と保存で使う、答え合わせの一覧
+// 画面と保存で使う、答え合わせの一覧(この週だけ)
 function trialList() {
   const all = [];
-  reviewPrevTrials.forEach((d) => d.trials.forEach((t) => all.push({ date: d.date, text: t, when: "先週" })));
   reviewDays.forEach((d) => d.trials.forEach((t) => all.push({ date: d.date, text: t, when: "今週" })));
-  return all.map((t) => ({ ...t, res: trialScoreOf(t.date, t.text) }));
+  return all.map((t) => ({ ...t, res: trialScoreIn(reviewDiaryText, t.date, t.text) }));
 }
+
+// 振り返りの答え合わせの下: この週より前の試すこと(app.js mountPast)
+mountPast("pastReview", async (months) => {
+  if (!reviewWeek || !reviewDiaryText) return [];
+  const to = dateKey(dayAdd(reviewWeek.start, -1));
+  return pastTrialList(reviewDiaryText, monthsBefore(to, months), to).map(pastTrialRow);
+});
 
 function trialResultText(res) {
   if (!res || (!res.score && !res.note)) return "まだ付けていません";
@@ -474,6 +472,13 @@ async function saveReview() {
   const filled = REVIEW_FIELDS.some((id) => document.getElementById(id).value.trim());
   if (!filled) {
     status.textContent = "入力がありません";
+    return;
+  }
+  // 次の週で試すことは2つまで(多いと一点集中できない)
+  const nextTrials = document.getElementById("rvNextTrial").value.split("\n").filter((l) => l.trim());
+  if (nextTrials.length > TRIAL_LIMIT) {
+    status.textContent = `次の週で試すことは${TRIAL_LIMIT}つまでです。どれかを消してから保存してください`;
+    document.getElementById("rvNextTrial").focus();
     return;
   }
   const btn = document.getElementById("rvSaveBtn");

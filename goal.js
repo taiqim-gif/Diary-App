@@ -515,20 +515,45 @@ function renderGoalMonth() {
   SORT_FIELDS.forEach(([id, k]) => (document.getElementById(id).value = sort[k] || ""));
   renderGoalSummary(key, m);
   renderMonthRollup();
+  redrawPast("pastGoal"); // 月を変えたら「これまで」も出し直す
 }
+
+// 目標画面の「これまで」: 見ている月より前の月の目標と結果(app.js mountPast)
+mountPast("pastGoal", (months) => {
+  if (!goalData) return [];
+  const rows = [];
+  let key = goalMonthKey();
+  for (let i = 0; i < months; i++) {
+    key = prevMonthKey(key);
+    const m = goalData.months[key];
+    const goals = ((m && m.goals) || []).filter((g) => String(g.text || "").trim());
+    if (!goals.length) continue;
+    const [yy, mm] = key.split("-").map(Number);
+    rows.push(
+      `<span class="cat-label">${yy}年${mm}月</span>` +
+        goals.map((g) => `<div class="past-res">${escapeHtml(g.text.trim())} <small>[${escapeHtml(g.state || "未着手")}]</small></div>`).join("")
+    );
+  }
+  return rows;
+});
 
 // 進み具合(達成の数)
 function renderGoalSummary(key, m) {
   const goals = m.goals.filter((g) => g.text);
   const done = goals.filter((g) => g.state === "達成").length;
   document.getElementById("glMonthSummary").textContent = goals.length
-    ? `達成 ${done} / ${goals.length}件`
+    ? `達成 ${done} / ${goals.length}件` + (goals.length > TRIAL_LIMIT ? `(${TRIAL_LIMIT}つまでにしぼりましょう)` : "")
     : "";
 }
 
 // ---------- 操作 ----------
 
 function addMonthGoal() {
+  // 月の目標は2つまで(多いと一点集中できない)。入れ替えるときは書き換えるか✕で消す
+  if (monthOf(goalMonthKey()).goals.length >= TRIAL_LIMIT) {
+    alert(`月の目標は${TRIAL_LIMIT}つまでです。\n入れ替えるときは、今の目標を書き換えるか、✕で消してから足してください。`);
+    return;
+  }
   monthOf(goalMonthKey()).goals.push({ text: "", state: "未着手" });
   saveGoalDraft();
   renderGoalMonth();
@@ -541,8 +566,16 @@ function carryOverGoals() {
   const prev = goalData.months[prevMonthKey(key)];
   if (!prev) return;
   const now = monthOf(key);
-  prev.goals
-    .filter((g) => g.text && (g.state === "未着手" || g.state === "途中" || !g.state))
+  // 2つまで。入りきらないときは、上から入る分だけ持ち越すか聞く
+  const left = prev.goals.filter((g) => g.text && (g.state === "未着手" || g.state === "途中" || !g.state) && !now.goals.some((x) => x.text === g.text));
+  const room = TRIAL_LIMIT - now.goals.length;
+  if (room <= 0) {
+    alert(`月の目標は${TRIAL_LIMIT}つまでです。今の目標を消してから持ち越してください。`);
+    return;
+  }
+  if (left.length > room && !confirm(`月の目標は${TRIAL_LIMIT}つまでです。\n上から${room}つだけ持ち越しますか？\n(残りは「これまで」で見られます)`)) return;
+  left
+    .slice(0, room)
     .forEach((g) => {
       // 同じ目標がすでにあれば足さない
       if (!now.goals.some((x) => x.text === g.text)) now.goals.push({ text: g.text, state: "途中", for: g.for || "" });

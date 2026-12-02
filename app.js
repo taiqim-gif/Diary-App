@@ -1090,6 +1090,12 @@ async function handleSave() {
     setStatus("入力がありません");
     return;
   }
+  // 試すことは2つまで(多いと一点集中できない)
+  if (trials.length > TRIAL_LIMIT) {
+    setStatus(`明日試すことは${TRIAL_LIMIT}つまでです。どれかを消してから保存してください`);
+    document.getElementById("trialInput").focus();
+    return;
+  }
 
   // 日時(手で変えていなければ、保存した時刻)
   let when = new Date(document.getElementById("whenInput").value);
@@ -1126,9 +1132,26 @@ async function handleSave() {
     // 保存の直前にGitHubの最新を読み、その日のブロックだけを書き換える
     const filePath = diaryFilePath(settings);
     const { content, sha } = await githubGetFile(settings, filePath);
-    const newContent = updateDayBlock(content || "", dateStr, (b) =>
-      appendSectionBeforeTags(b, heading, entry)
-    );
+    // その日にもう保存した試すことと合わせて2つを超えるなら、古いほうと入れ替えるか聞く
+    // 外したものは「- **外した試すこと:**」として記録に残す(数えない・参照はできる)
+    const dayBlock = parseDayBlocks(content || "").blocks.find((b) => b.date === dateStr);
+    const saved = dayBlock ? [...dayBlock.lines.join("\n").matchAll(/^- \*\*試すこと:\*\*\s*(.+)$/gm)].map((x) => x[1].trim()) : [];
+    const over = trials.length ? saved.length + trials.length - TRIAL_LIMIT : 0;
+    if (over > 0) {
+      const drop = saved.slice(0, over);
+      const ok = confirm(`明日試すことは${TRIAL_LIMIT}つまでです。\n保存済みの「${drop.join("」「")}」を外して、新しいものと入れ替えますか？`);
+      if (!ok) {
+        setStatus("保存をやめました(書いた内容は残っています)");
+        return;
+      }
+    }
+    const newContent = updateDayBlock(content || "", dateStr, (b) => {
+      let n = 0;
+      const kept = over > 0
+        ? b.split("\n").map((l) => (/^- \*\*試すこと:\*\*/.test(l) && n++ < over ? l.replace("**試すこと:**", "**外した試すこと:**") : l)).join("\n")
+        : b;
+      return appendSectionBeforeTags(kept, heading, entry);
+    });
     await githubPutFile(settings, filePath, newContent, sha, `diary: ${dateStr} ${hm}`);
 
     viewCache = { content: newContent };
@@ -1149,6 +1172,115 @@ async function handleSave() {
     saveBtn.disabled = false;
   }
 }
+
+// ---------- これまで(参照用。今取り組むものとは分けて、開いたときだけ見る) ----------
+// 期間は 1か月・半年・1年 から選ぶ(この端末に保存。日記・振り返り・目標で共通)
+
+const PAST_RANGE_KEY = "sdlPastRange";
+const PAST_RANGES = [["1か月", 1], ["半年", 6], ["1年", 12]];
+const TRIAL_LIMIT = 2; // 試すこと(日記・週)と月の目標は、それぞれ2つまで
+
+function pastRangeMonths() {
+  const v = Number(lsGet(PAST_RANGE_KEY));
+  return PAST_RANGES.some(([, n]) => n === v) ? v : 1;
+}
+
+// 日付の文字列から、nか月前の日付の文字列
+function monthsBefore(dateStr, n) {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  return dateKey(new Date(y, m - 1 - n, d));
+}
+
+// 日記で付けた点を探す。行の形: 「- **試すことの結果:** 4(2026-11-30「試すこと」) ひとこと」
+function trialScoreIn(content, date, text) {
+  const lines = (content || "").split("\n").filter((l) => l.includes("**試すことの結果:**") && l.includes(`「${text}」`));
+  const line = lines.find((l) => l.includes(`(${date}「`)) || lines[0];
+  if (!line) return null;
+  const m = line.match(/\*\*試すことの結果:\*\*\s*(できた|できなかった|[1-5])?[^)）]*[)）]?\s*(.*)$/);
+  return m ? { score: m[1] || "", note: (m[2] || "").trim() } : null;
+}
+
+// 期間(from〜to)の日記の試すことと点を、新しい順に
+function pastTrialList(content, from, to) {
+  const out = [];
+  parseDayBlocks(content || "")
+    .blocks.filter((b) => b.date >= from && b.date <= to)
+    .sort((a, b) => (a.date < b.date ? 1 : -1))
+    .forEach((b) => {
+      // 入れ替えで外したものも、参照用に出す
+      [...b.lines.join("\n").matchAll(/^- \*\*(外した)?試すこと:\*\*\s*(.+)$/gm)].forEach((x) => {
+        const text = x[2].trim();
+        out.push({ date: b.date, text, dropped: !!x[1], res: trialScoreIn(content, b.date, text) });
+      });
+    });
+  return out;
+}
+
+// 期間を選ぶボタン(押すと onPick を呼ぶ)
+function pastRangeButtons(onPick) {
+  const seg = document.createElement("div");
+  seg.className = "seg past-seg";
+  PAST_RANGES.forEach(([label, n]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "seg-btn" + (pastRangeMonths() === n ? " on" : "");
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      lsSet(PAST_RANGE_KEY, String(n));
+      onPick();
+    });
+    seg.appendChild(b);
+  });
+  return seg;
+}
+
+// <details> の中に「期間ボタン＋一覧」を出す。開いたときと期間を変えたときに作り直す
+// makeRows(months) は、1行ずつの HTML の配列を返す(async でもよい)
+function mountPast(detailsId, makeRows) {
+  const box = document.getElementById(detailsId);
+  if (!box) return;
+  const body = box.querySelector(".past-body");
+  const draw = async () => {
+    if (!box.open) return;
+    body.innerHTML = "";
+    body.appendChild(pastRangeButtons(draw));
+    const list = document.createElement("div");
+    list.className = "past-list";
+    list.textContent = "読み込み中...";
+    body.appendChild(list);
+    try {
+      const rows = await makeRows(pastRangeMonths());
+      list.innerHTML = rows.length ? rows.map((r) => `<div>${r}</div>`).join("") : "<span class='snippet'>この期間にはありません</span>";
+    } catch (e) {
+      list.innerHTML = `<span class='snippet'>読み込めませんでした(${escapeHtml(e.message)})</span>`;
+    }
+  };
+  box.addEventListener("toggle", draw);
+  box._redraw = draw; // 中身が変わったとき、開いていれば作り直す
+}
+
+function redrawPast(detailsId) {
+  const box = document.getElementById(detailsId);
+  if (box && box._redraw) box._redraw();
+}
+
+// 試すことの1行(日付・中身・点)
+function pastTrialRow(t) {
+  const [, m, d] = t.date.split("-").map(Number);
+  const res = t.res && (t.res.score || t.res.note)
+    ? `${t.res.score ? `<span class="rv-score">${escapeHtml(t.res.score)}</span> ` : ""}${escapeHtml(t.res.note || "")}`
+    : `<span class='snippet'>${t.dropped ? "入れ替えで外した" : "点なし"}</span>`;
+  return `<span class="cat-label">${m}/${d}</span> ${escapeHtml(t.text)}<div class="past-res">→ ${res}</div>`;
+}
+
+// 日記の答え合わせの下: 今答え合わせしている日より前の試すこと
+mountPast("pastDiary", async (months) => {
+  if (!hasSettings(loadSettings())) return [];
+  const content = await loadDiary(false);
+  const prev = trialItems.filter((x) => x.kind === "prev").map((x) => x.date).sort()[0];
+  const to = addDays(prev || todayStr(), -1);
+  return pastTrialList(content, monthsBefore(to, months), to).map(pastTrialRow);
+});
 
 // ---------- 1年前の今日 ----------
 

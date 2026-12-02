@@ -746,6 +746,16 @@
   .rv-trial { padding: 8px 0; border-top: 1px solid var(--border); font-size: 0.9rem; }
   .rv-trial:first-child { border-top: none; }
   .rv-trial-res { margin-top: 4px; }
+  /* これまで(参照用): ふだん閉じる。今取り組むものより控えめに */
+  .past-box { margin-top: 10px; }
+  .past-box > summary { cursor: pointer; font-weight: 700; font-size: 0.9rem; color: var(--muted); list-style: none; }
+  .past-box > summary::-webkit-details-marker { display: none; }
+  .past-box > summary::before { content: "▶ "; font-size: 0.75rem; }
+  .past-box[open] > summary::before { content: "▼ "; }
+  .past-seg { margin: 8px 0; }
+  .past-list > div { padding: 6px 0; border-top: 1px solid var(--border); font-size: 0.88rem; }
+  .past-list > div:first-child { border-top: none; }
+  .past-res { margin-top: 2px; }
   .rv-score { display: inline-block; min-width: 1.6em; padding: 0 6px; border-radius: 6px; background: var(--accent); color: var(--on-accent); font-weight: 700; text-align: center; }
   /* 答え合わせの✏️(その場で直す) */
   .trial-line { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
@@ -908,6 +918,11 @@
       <label class="field-label">試すことはできた？</label>
       <div id="trialCheckList"></div>
     </div>
+    <!-- これまでの試すこと(参照用。ふだんは閉じる。中身は app.js mountPast) -->
+    <details class="card past-box" id="pastDiary">
+      <summary>これまでの試すこと <span class="snippet">参照用</span></summary>
+      <div class="past-body"></div>
+    </details>
 
     <div class="card">
       <div class="step-head">書く</div>
@@ -1022,6 +1037,11 @@
       <div class="step-head">答え合わせ</div>
       <label class="field-label">日記で付けた「試すこと」の点 <span class="snippet">(5段階)</span></label>
       <div id="rvTrials"></div>
+      <!-- この週より前の試すこと(参照用。中身は app.js mountPast) -->
+      <details class="past-box" id="pastReview">
+        <summary>これまで <span class="snippet">参照用</span></summary>
+        <div class="past-body"></div>
+      </details>
     </div>
 
     <div class="card">
@@ -1117,6 +1137,11 @@
         <button class="reroll" id="glAddGoalBtn">＋ 目標を足す</button>
         <button class="reroll" id="glCarryBtn" style="display:none;"></button>
       </div>
+      <!-- 前の月までの目標(参照用。中身は goal.js) -->
+      <details class="past-box" id="pastGoal">
+        <summary>これまでの目標 <span class="snippet">参照用</span></summary>
+        <div class="past-body"></div>
+      </details>
     </div>
 
     <div class="card">
@@ -1276,13 +1301,13 @@
   </div>
 </div>
 
-<script src="questions.js?v=20261202b"></script>
-<script src="jma-weather.js?v=20261202b"></script>
-<script src="app.js?v=20261202b"></script>
-<script src="review.js?v=20261202b"></script>
-<script src="goal.js?v=20261202b"></script>
-<script src="analysis.js?v=20261202b"></script>
-<script src="next.js?v=20261202b"></script>
-<script src="sound.js?v=20261202b"></script>
+<script src="questions.js?v=20261202c"></script>
+<script src="jma-weather.js?v=20261202c"></script>
+<script src="app.js?v=20261202c"></script>
+<script src="review.js?v=20261202c"></script>
+<script src="goal.js?v=20261202c"></script>
+<script src="analysis.js?v=20261202c"></script>
+<script src="next.js?v=20261202c"></script>
+<script src="sound.js?v=20261202c"></script>
 </body>
 </html>

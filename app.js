@@ -527,15 +527,24 @@ async function loadTrialChecks() {
     const blocks = parseDayBlocks(content).blocks;
     const items = [];
 
-    // 前の日の「試すこと」(この日より前で、試すことがある一番新しい日。7日前まで)
-    const prev = blocks
+    // 前の日の「試すこと」(この日より前で、まだ点を付けていない試すことがある一番新しい日。7日前まで)
+    // その日より後・この日より前の日記で一度点を付けたものは出さない(この日に付けた点は出す)
+    const recent = blocks
       .filter((b) => b.date < dateStr && b.date >= addDays(dateStr, -7))
-      .sort((a, b) => (a.date < b.date ? 1 : -1))
-      .find((b) => /^- \*\*試すこと:\*\*/m.test(b.lines.join("\n")));
-    if (prev) {
-      [...prev.lines.join("\n").matchAll(/^- \*\*試すこと:\*\*\s*(.+)$/gm)].forEach((x, i) => {
-        items.push({ key: `p#${prev.date}#${i}`, kind: "prev", date: prev.date, idx: i, text: x[1].trim() });
+      .sort((a, b) => (a.date < b.date ? 1 : -1));
+    for (const b of recent) {
+      const tries = [...b.lines.join("\n").matchAll(/^- \*\*試すこと:\*\*\s*(.+)$/gm)].map((x, i) => ({ i, text: x[1].trim() }));
+      if (!tries.length) continue;
+      const laterText = recent
+        .filter((o) => o.date > b.date)
+        .map((o) => o.lines.join("\n"))
+        .join("\n");
+      const open = tries.filter((t) => !laterText.includes(`(${b.date}「${t.text}」)`)); // 結果の行は「2(2026-12-02「早寝」)」の形
+      if (!open.length) continue;
+      open.forEach((t) => {
+        items.push({ key: `p#${b.date}#${t.i}`, kind: "prev", date: b.date, idx: t.i, text: t.text });
       });
+      break;
     }
 
     // 今週試すこと(前の週の振り返りで決めたもの)

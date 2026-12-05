@@ -1502,23 +1502,15 @@ function nextCheckText(files, wroteToday) {
   } else {
     lines.push("毎日: 次は今日 22時ごろ" + (wroteToday ? "" : "(22時までに日記を書くと読まれます)"));
   }
-  if (today >= CHECK_PC_FROM) {
-    // PC版: 振り返る曜日の朝、1回目の巡回のあと(7時ごろ)。今週の分が届いていれば次の週
-    const dow = weekEndDow();
-    const key = typeof weekKeyOf === "function" ? weekKeyOf(now) : "";
-    const got = key && names.some((n) => n.startsWith(key));
-    let add = (dow - now.getDay() + 7) % 7;
-    if (add === 0 && got) add = 7;
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + add);
-    lines.push("週の分析: " + (add === 0 ? "今日" : shortDateJp(dateKey(d))) + " 朝7時ごろ(振り返る日の朝に届きます)");
-    return lines.join("\n");
-  }
-  // 週の分析は日曜の22時ごろ。今週の分が届いていれば次の日曜
-  const thisWeek = typeof isoWeekKey === "function" ? isoWeekKey(now) : "";
-  const gotWeek = thisWeek && names.some((n) => n.startsWith(thisWeek));
-  const add = gotWeek ? 7 - now.getDay() || 7 : (7 - now.getDay()) % 7;
-  const sun = new Date(now.getFullYear(), now.getMonth(), now.getDate() + add);
-  lines.push("週の分析: " + (add === 0 ? "今日" : shortDateJp(dateKey(sun))) + " 22時ごろ");
+  // 週の分析: 振り返る曜日の朝7時ごろ(12/19まではクラウド版、12/26からはPC版の1回目の巡回のあと)
+  // 今週の分が届いていれば次の週
+  const dow = weekEndDow();
+  const key = typeof weekKeyOf === "function" ? weekKeyOf(now) : "";
+  const got = key && names.some((n) => n.startsWith(key));
+  let add = (dow - now.getDay() + 7) % 7;
+  if (add === 0 && got) add = 7;
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + add);
+  lines.push("週の分析: " + (add === 0 ? "今日" : shortDateJp(dateKey(d))) + " 朝7時ごろ(振り返る日の朝に届きます)");
   return lines.join("\n");
 }
 

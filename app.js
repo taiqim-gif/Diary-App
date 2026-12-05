@@ -1514,6 +1514,14 @@ function nextCheckText(files, wroteToday) {
   return lines.join("\n");
 }
 
+// 論評を開く(true)・閉じる(false)。ボタンの文字も合わせて変える
+function setCommentOpen(open) {
+  const el = document.getElementById("fbComment");
+  const btn = document.getElementById("fbCommentBtn");
+  if (el) el.style.display = open ? "block" : "none";
+  if (btn) btn.textContent = open ? "論評を閉じる" : "規格外さんの論評を読む";
+}
+
 async function loadFeedbackPreview() {
   const body = document.getElementById("fbBody");
   const btn = document.getElementById("fbOpenBtn");
@@ -1521,10 +1529,12 @@ async function loadFeedbackPreview() {
   const nextEl = document.getElementById("fbNext");
   const commentEl = document.getElementById("fbComment");
   btn.style.display = "none";
+  const commentBtn = document.getElementById("fbCommentBtn");
   if (commentEl) {
     commentEl.style.display = "none";
     commentEl.textContent = "";
   }
+  if (commentBtn) commentBtn.style.display = "none";
   dateEl.textContent = "";
   nextEl.textContent = "";
   body.textContent = "読み込み中...";
@@ -1570,17 +1580,20 @@ async function loadFeedbackPreview() {
     body.textContent = line ? (sec ? "明日やること: " : "") + line : "(空)";
     // 「## 規格外さんの考え方から」があれば、その中身(論評＋根拠)を下に出す
     // (m を付けないので $ は文章の最後。見出しの前の改行で探す)
-    // 出すのは「振り返る曜日」(設定日)だけ。ほかの日は「全部読む」で見られる
+    // 「振り返る曜日」(設定日)は最初から開いておく。ほかの日はボタン1回で開く
     const com = text.match(/\n## 規格外さんの考え方から\n([\s\S]*?)(?=\n## |$)/);
     const isWeekEndDay = new Date().getDay() === weekEndDow();
-    if (commentEl && com && isWeekEndDay) {
+    if (commentEl && com) {
       const lines = com[1]
         .split("\n")
         .map((l) => l.trim().replace(/^[-*]\s+/, ""))
         .filter((l) => l && !l.startsWith("#"));
       if (lines.length) {
-        commentEl.textContent = "規格外さんの考え方から:\n" + lines.join("\n");
-        commentEl.style.display = "block";
+        // 見出しに、どの日の日記への論評かを付ける
+        const when = m ? `(${shortDateJp(m[0])}の日記への論評)` : "";
+        commentEl.textContent = `規格外さんの考え方から${when}:\n` + lines.join("\n");
+        setCommentOpen(isWeekEndDay);
+        if (commentBtn) commentBtn.style.display = "inline-block";
       }
     }
     btn.style.display = "inline-block";
@@ -1812,6 +1825,10 @@ on("viewPastBtn", "click", openViewModal);
 on("modeWriteBtn", "click", () => setDiaryMode("write"));
 on("modeReadBtn", "click", () => setDiaryMode("read"));
 on("fbOpenBtn", "click", openLatestFeedback);
+on("fbCommentBtn", "click", () => {
+  const el = document.getElementById("fbComment");
+  setCommentOpen(!(el && el.style.display === "block"));
+});
 on("closeViewBtn", "click", closeViewModal);
 on("editEntryBtn", "click", startEditEntry);
 on("cancelEditBtn", "click", cancelEditEntry);

@@ -125,6 +125,33 @@ function weekEndDow() {
   return n >= 0 && n <= 6 ? n : 0;
 }
 
+// 振り返る曜日を GitHub の analysis/settings.json にも保存する(PCの週の分析 week.py がこれを読む)
+// 送った値は端末に覚えておき、変わったときだけ送る(アプリを開いたときにも確かめる)
+const WEEKEND_SYNC_KEY = "sdlWeekEndSynced";
+async function syncWeekEnd() {
+  const dow = weekEndDow();
+  if (lsGet(WEEKEND_SYNC_KEY) === String(dow)) return;
+  try {
+    const s = loadSettings();
+    if (!hasSettings(s)) return;
+    const path = "analysis/settings.json";
+    const cur = await githubGetFile(s, path);
+    let data = {};
+    try {
+      data = cur.content ? JSON.parse(cur.content) : {};
+    } catch (e) {
+      data = {};
+    }
+    if (data.weekEnd !== dow) {
+      data.weekEnd = dow;
+      await githubPutFile(s, path, JSON.stringify(data, null, 2) + "\n", cur.sha, `設定: 振り返る曜日を${WEEK_NAMES[dow]}曜に`);
+    }
+    lsSet(WEEKEND_SYNC_KEY, String(dow));
+  } catch (e) {
+    /* 送れなくても、次に開いたときにもう一度 */
+  }
+}
+
 // 設定画面: 誕生年の欄と、曜日のボタン
 function renderProfileSettings() {
   const inp = document.getElementById("birthInput");
@@ -153,6 +180,7 @@ function initProfileSettings() {
         lsSet(WEEKEND_KEY, String(i));
         renderProfileSettings();
         refreshProfileViews();
+        syncWeekEnd(); // PCの週の分析が読めるように、GitHubにも保存する
       });
       seg.appendChild(b);
     });
@@ -1474,6 +1502,17 @@ function nextCheckText(files, wroteToday) {
   } else {
     lines.push("毎日: 次は今日 22時ごろ" + (wroteToday ? "" : "(22時までに日記を書くと読まれます)"));
   }
+  if (today >= CHECK_PC_FROM) {
+    // PC版: 振り返る曜日の朝、1回目の巡回のあと(7時ごろ)。今週の分が届いていれば次の週
+    const dow = weekEndDow();
+    const key = typeof weekKeyOf === "function" ? weekKeyOf(now) : "";
+    const got = key && names.some((n) => n.startsWith(key));
+    let add = (dow - now.getDay() + 7) % 7;
+    if (add === 0 && got) add = 7;
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + add);
+    lines.push("週の分析: " + (add === 0 ? "今日" : shortDateJp(dateKey(d))) + " 朝7時ごろ(振り返る日の朝に届きます)");
+    return lines.join("\n");
+  }
   // 週の分析は日曜の22時ごろ。今週の分が届いていれば次の日曜
   const thisWeek = typeof isoWeekKey === "function" ? isoWeekKey(now) : "";
   const gotWeek = thisWeek && names.some((n) => n.startsWith(thisWeek));
@@ -1875,6 +1914,7 @@ mountWeather();
 showTab("diary");
 
 initProfileSettings(); // 誕生年・振り返る曜日
+syncWeekEnd(); // 振り返る曜日を GitHub にも(まだ送っていなければ)
 
 if (!hasSettings(loadSettings())) {
   openSettings();

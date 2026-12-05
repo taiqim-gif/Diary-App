@@ -1570,8 +1570,10 @@ async function loadFeedbackPreview() {
     body.textContent = line ? (sec ? "明日やること: " : "") + line : "(空)";
     // 「## 規格外さんの考え方から」があれば、その中身(論評＋根拠)を下に出す
     // (m を付けないので $ は文章の最後。見出しの前の改行で探す)
+    // 出すのは「振り返る曜日」(設定日)だけ。ほかの日は「全部読む」で見られる
     const com = text.match(/\n## 規格外さんの考え方から\n([\s\S]*?)(?=\n## |$)/);
-    if (commentEl && com) {
+    const isWeekEndDay = new Date().getDay() === weekEndDow();
+    if (commentEl && com && isWeekEndDay) {
       const lines = com[1]
         .split("\n")
         .map((l) => l.trim().replace(/^[-*]\s+/, ""))

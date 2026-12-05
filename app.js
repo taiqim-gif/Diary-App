@@ -1519,7 +1519,12 @@ async function loadFeedbackPreview() {
   const btn = document.getElementById("fbOpenBtn");
   const dateEl = document.getElementById("fbDate");
   const nextEl = document.getElementById("fbNext");
+  const commentEl = document.getElementById("fbComment");
   btn.style.display = "none";
+  if (commentEl) {
+    commentEl.style.display = "none";
+    commentEl.textContent = "";
+  }
   dateEl.textContent = "";
   nextEl.textContent = "";
   body.textContent = "読み込み中...";
@@ -1563,6 +1568,19 @@ async function loadFeedbackPreview() {
     }
     if (line.length > 60) line = line.slice(0, 60) + "…";
     body.textContent = line ? (sec ? "明日やること: " : "") + line : "(空)";
+    // 「## 規格外さんの考え方から」があれば、その中身(論評＋根拠)を下に出す
+    // (m を付けないので $ は文章の最後。見出しの前の改行で探す)
+    const com = text.match(/\n## 規格外さんの考え方から\n([\s\S]*?)(?=\n## |$)/);
+    if (commentEl && com) {
+      const lines = com[1]
+        .split("\n")
+        .map((l) => l.trim().replace(/^[-*]\s+/, ""))
+        .filter((l) => l && !l.startsWith("#"));
+      if (lines.length) {
+        commentEl.textContent = "規格外さんの考え方から:\n" + lines.join("\n");
+        commentEl.style.display = "block";
+      }
+    }
     btn.style.display = "inline-block";
   } catch (e) {
     body.textContent = "読めませんでした: " + e.message;

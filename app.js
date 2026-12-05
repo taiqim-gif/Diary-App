@@ -1530,8 +1530,10 @@ async function loadFeedbackPreview() {
     );
     // 次にいつ届くか(今日の日記を書いたかで言い方を変える)
     let wrote = false;
+    let diaryText = "";
     try {
-      wrote = hasTodayEntry(await loadDiary(false));
+      diaryText = (await loadDiary(false)) || "";
+      wrote = hasTodayEntry(diaryText);
     } catch (e) {
       /* 読めなくても出す */
     }
@@ -1554,6 +1556,11 @@ async function loadFeedbackPreview() {
         .map((l) => l.trim())
         .find((l) => l && !l.startsWith("#") && !l.startsWith("---")) || "";
     let line = pick(sec ? sec[1] : text).replace(/^[-*]\s+/, "");
+    // 日記を書く前にチェックが動いた日(「日記がまだです」)で、いまは日記があるとき
+    if (m && /日記がまだです/.test(text) && listDiaryDates(diaryText).includes(m[0])) {
+      line = "日記を書く前にチェックが動きました(日記は保存されています)";
+      if (todayStr() >= CHECK_PC_FROM) line += "。次の朝6時ごろに作り直します";
+    }
     if (line.length > 60) line = line.slice(0, 60) + "…";
     body.textContent = line ? (sec ? "明日やること: " : "") + line : "(空)";
     btn.style.display = "inline-block";

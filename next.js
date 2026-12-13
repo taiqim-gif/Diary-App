@@ -173,15 +173,25 @@ function confirmAnalysis(id) {
   renderNext();
 }
 
+// [確認済み ✓] を押した: 確認を取り消す(木がまた光り、「次にやること」にも戻る。見直してから押し直す)
+function unconfirmAnalysis(id) {
+  if (!confirm("確認を取り消しますか？")) return;
+  const s = nextState();
+  delete s.done[id];
+  saveNextState(s);
+  refreshNext(); // 作業の一覧を作り直す(ボタンも「確認した ✓」に戻る)
+}
+
 function confirmButtonHtml(id) {
   const doneDay = nextState().done[id];
   return doneDay
-    ? `<button type="button" class="an-ok done" disabled>確認済み ✓(${Number(doneDay.slice(5, 7))}/${Number(doneDay.slice(8))})</button>`
+    ? `<button type="button" class="an-ok done" data-an-undo="${escapeHtml(id)}">確認済み ✓(${Number(doneDay.slice(5, 7))}/${Number(doneDay.slice(8))})</button>`
     : `<button type="button" class="an-ok" data-an-ok="${escapeHtml(id)}">確認した ✓</button>`;
 }
 
 function bindConfirm(box) {
   box.querySelectorAll("[data-an-ok]").forEach((b) => b.addEventListener("click", () => confirmAnalysis(b.dataset.anOk)));
+  box.querySelectorAll("[data-an-undo]").forEach((b) => b.addEventListener("click", () => unconfirmAnalysis(b.dataset.anUndo)));
 }
 
 // 月の分析の対象: 25日からはその月、それより前は先月(1日〜月末。今月なら今日まで)

@@ -488,6 +488,7 @@ async function loadFeedbackList() {
           const { content } = await githubGetFile(s, f.path);
           const view = kind === "Claudeのチェック" ? feedbackForView(f.name, content) : content;
           openDocModal(f.name.replace(/\.md$/, "") + "(" + kind + ")", view || "(空)");
+          if (kind === "Claudeのチェック") mountFeedbackChecks(f, content);
         } catch (e) {
           openDocModal(f.name, "エラー: " + e.message);
         }
@@ -502,6 +503,8 @@ async function loadFeedbackList() {
 function openDocModal(title, text) {
   document.getElementById("docModalTitle").textContent = title;
   document.getElementById("docContent").textContent = text;
+  const checks = document.getElementById("docChecks");
+  if (checks) checks.innerHTML = ""; // チェック欄は週の分析のときだけ、あとから出す(mountFeedbackChecks)
   document.getElementById("doc-modal").classList.add("open");
 }
 

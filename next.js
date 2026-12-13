@@ -449,6 +449,7 @@ async function openFeedback(f) {
   try {
     const { content } = await githubGetFile(s, f.path);
     openDocModal(f.name.replace(/\.md$/, "") + "(Claudeのチェック)", feedbackForView(f.name, content) || "(空)");
+    mountFeedbackChecks(f, content);
   } catch (e) {
     openDocModal(f.name, "エラー: " + e.message);
   }

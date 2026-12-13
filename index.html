@@ -115,6 +115,15 @@
   #wxHere .jw-r2 { color: var(--on-accent); background: var(--accent); padding: 1px 0 2px; }
   #wxHere .jw-r2:nth-child(4), #wxHere .jw-grid.sun .jw-r2 { border-bottom-left-radius: 8px; }
   #wxHere .jw-r2:last-child, #wxHere .jw-grid.sun .jw-r2 { border-bottom-right-radius: 8px; }
+  /* 土曜=水色、日曜=赤(日付の段は枠ごと色を変える。詳しい画面の表は文字の色) */
+  #wxHere .jw-r2.jw-sat { background: #2fa6de; color: #fff; }
+  #wxHere .jw-r2.jw-sun-day { background: #d9342b; color: #fff; }
+  body .jw-tbl thead th.jw-sat { color: #1a8cc8; }
+  body .jw-tbl thead th.jw-sun-day { color: #d9342b; }
+  /* 週の分析の採用チェック */
+  #docChecks .fb-check { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--border); white-space: pre-line; font-size: 0.92rem; }
+  #docChecks .fb-check input { width: 22px; height: 22px; flex: 0 0 22px; margin-top: 2px; accent-color: var(--accent); }
+  #docChecks .reroll { margin-top: 10px; }
   #wxHere .jw-grid { row-gap: 0; }
   :root[data-theme="night"] #wxHere .jw-r1 { color: #8ce6e0; }
   :root[data-theme="night"] .jw-sheet { background: var(--card); color: var(--text); border-top-color: var(--border); }
@@ -1218,7 +1227,7 @@
       <div class="seg" style="margin-bottom:10px;">
         <button class="seg-btn" data-an-basis="act">動けた？</button>
         <button class="seg-btn" data-an-basis="trial">試すこと</button>
-        <button class="seg-btn" data-an-basis="week">今週の試すこと</button>
+        <button class="seg-btn" data-an-basis="week">週の試すこと</button>
       </div>
       <div id="anCompare"></div>
       <p class="hint" style="margin:8px 0 0;">差が大きい項目が「動ける日の条件」の候補です</p>
@@ -1242,6 +1251,7 @@
         <button id="closeDocBtn" class="modal-close-btn">✕</button>
       </div>
       <pre id="docContent" style="white-space:pre-wrap; font-size:0.9rem; font-family:inherit;"></pre>
+      <div id="docChecks"></div>
     </div>
   </div>
 
@@ -1310,13 +1320,13 @@
   </div>
 </div>
 
-<script src="questions.js?v=20261205c"></script>
-<script src="jma-weather.js?v=20261205c"></script>
-<script src="app.js?v=20261205g"></script>
-<script src="review.js?v=20261205c"></script>
-<script src="goal.js?v=20261205c"></script>
-<script src="analysis.js?v=20261205c"></script>
-<script src="next.js?v=20261205c"></script>
-<script src="sound.js?v=20261205c"></script>
+<script src="questions.js?v=20261213a"></script>
+<script src="jma-weather.js?v=20261213a"></script>
+<script src="app.js?v=20261213a"></script>
+<script src="review.js?v=20261213a"></script>
+<script src="goal.js?v=20261213a"></script>
+<script src="analysis.js?v=20261213a"></script>
+<script src="next.js?v=20261213a"></script>
+<script src="sound.js?v=20261213a"></script>
 </body>
 </html>

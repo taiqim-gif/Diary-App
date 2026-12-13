@@ -188,7 +188,7 @@ function renderAnCompare() {
   if (anBasis === "act") {
     // 動けた日に、試すことができていたか
     rows.push(["試すこと できた割合", (g) => doneRate(g.map((d) => d.trialResult))]);
-    rows.push(["今週の試すこと できた割合", (g) => doneRate(g.map((d) => d.weekTrialResult))]);
+    rows.push(["週の試すこと できた割合", (g) => doneRate(g.map((d) => d.weekTrialResult))]);
   } else {
     // 試すことができた日に、動けていたか
     rows.push(["動けた日", (g) => tally(g.map((d) => d.act))]);

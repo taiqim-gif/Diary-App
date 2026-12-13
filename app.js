@@ -1492,8 +1492,96 @@ function feedbackForView(name, content) {
     if (keep) out.push(l);
   });
   if (out.length <= 2) return text; // 見出しが見つからない古い形は全部出す
-  out.push("", "(作業メモ・記事との関連・タグ案などは省略。ファイルには残っています)");
-  return out.join("\n").replace(/\n{3,}/g, "\n\n");
+  // チェック行(- [ ] relation: … など)は本文から外し、下のチェック欄に出す
+  const body = out.filter((l) => !FB_CHECK_LINE.test(l));
+  if (body.length < out.length) body.push("", "↓ 採用するものにチェックを付けて[保存]");
+  body.push("", "(作業メモ・記事との関連・タグ案などは省略。ファイルには残っています)");
+  return body.join("\n").replace(/\n{3,}/g, "\n\n");
+}
+
+// ---------- 週の分析: 更新案・質問案にチェックを付ける ----------
+// 保存すると、ファイルの「- [ ]」が「- [x]」になる。
+// そのあと GitHub の自動処理(apply_feedback.py)が分析シート・質問プールへ反映し、「- [適用済]」に書き換える
+
+const FB_CHECK_LINE = /^\s*- \[( |x|X|適用済)\] (relation|language|question-remove|question):\s*(.*)$/;
+
+// 1行を、読みやすい文に直す
+function fbCheckLabel(kind, rest) {
+  const f = {};
+  rest.split(" | ").forEach((p) => {
+    const i = p.indexOf("=");
+    if (i > 0) f[p.slice(0, i).trim()] = p.slice(i + 1).trim();
+  });
+  if (kind === "relation") return `つながり「${f.type || ""}」` + (f.note ? `\n${f.note}` : "");
+  if (kind === "question") return `質問を足す: ${f.q || ""}`;
+  if (kind === "question-remove") return `質問を外す: ${f.q || ""}`;
+  return "言語化: " + ["a", "b", "c", "d"].map((k) => `${k}=${f[k] || ""}`).join(" / ");
+}
+
+function mountFeedbackChecks(f, content) {
+  const box = document.getElementById("docChecks");
+  if (!box || !isWeeklyFeedback(f.name)) return;
+  const lines = (content || "").replace(/\r\n/g, "\n").split("\n");
+  const items = [];
+  lines.forEach((l, i) => {
+    const m = l.match(FB_CHECK_LINE);
+    if (m) items.push({ i, state: m[1].toLowerCase(), kind: m[2], label: fbCheckLabel(m[2], m[3]) });
+  });
+  if (!items.length) return;
+  box.innerHTML = '<div class="step-head" style="margin-top:12px;">採用するものにチェック</div>';
+  items.forEach((it) => {
+    const row = document.createElement("label");
+    row.className = "fb-check";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.dataset.line = it.i;
+    cb.checked = it.state !== " ";
+    cb.disabled = it.state === "適用済"; // 反映済みは変えられない
+    const span = document.createElement("span");
+    span.textContent = it.label + (it.state === "適用済" ? "\n(反映済み)" : it.state === "x" ? "\n(反映待ち)" : "");
+    row.append(cb, span);
+    box.appendChild(row);
+  });
+  const btn = document.createElement("button");
+  btn.className = "reroll";
+  btn.textContent = "保存";
+  const msg = document.createElement("div");
+  msg.className = "hint";
+  btn.addEventListener("click", () => saveFeedbackChecks(f, box, msg, btn));
+  box.append(btn, msg);
+}
+
+async function saveFeedbackChecks(f, box, msg, btn) {
+  btn.disabled = true;
+  msg.textContent = "保存中...";
+  try {
+    const s = loadSettings();
+    // 最新を読み直してから書き換える(自動処理が先に[適用済]にしていても壊さないため)
+    const { content, sha } = await githubGetFile(s, f.path);
+    const lines = (content || "").replace(/\r\n/g, "\n").split("\n");
+    let n = 0;
+    box.querySelectorAll("input[data-line]").forEach((cb) => {
+      const i = Number(cb.dataset.line);
+      const m = (lines[i] || "").match(FB_CHECK_LINE);
+      if (!m || m[1] === "適用済") return; // 行がずれていたり反映済みなら触らない
+      const want = cb.checked ? "x" : " ";
+      if (m[1].toLowerCase() !== want) {
+        lines[i] = lines[i].replace(/- \[( |x|X)\]/, `- [${want}]`);
+        n++;
+      }
+    });
+    if (!n) {
+      msg.textContent = "変更はありません";
+      return;
+    }
+    await githubPutFile(s, f.path, lines.join("\n"), sha, `feedback: ${f.name.replace(/\.md$/, "")} 採用のチェック`);
+    if (typeof playSaveSound === "function") playSaveSound();
+    msg.textContent = "保存しました ✓(1〜2分で分析シートに反映されます)";
+  } catch (e) {
+    msg.textContent = "保存できませんでした: " + e.message;
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 // 次にいつ届くか(毎日のチェックと週の分析)

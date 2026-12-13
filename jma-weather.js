@@ -258,6 +258,7 @@ const jstKey = ms => new Date(ms + 9 * 3600 * 1000).toISOString().slice(0, 10); 
 function keyParts(key){ return String(key).split("-").map(Number); }
 function weekday(key){ const p = keyParts(key); return "日月火水木金土"[new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay()]; }
 const dayLabel = key => `${keyParts(key)[2]}${weekday(key)}`;                            // 「24火」
+const wdClass = key => ({ "土": "jw-sat", "日": "jw-sun-day" })[weekday(key)] || "";    // 土曜=水色、日曜=赤 の色分け用
 const monthDay = key => { const p = keyParts(key); return `${p[1]}/${p[2]}(${weekday(key)})`; };   // 「11/24(火)」
 const noonMs = key => { const p = keyParts(key); return Date.UTC(p[0], p[1] - 1, p[2], 3); };   // その日の正午(日本時間)
 const hmText = min => { if(min == null || !isFinite(min)) return "--"; const m = Math.round(min); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
@@ -588,7 +589,8 @@ function mount(opts){
   const reduced = () => { try{ return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }catch(e){ return false; } };
   const speed = () => { const v = ls.get(K.speed); return SPEEDS.some(x => x[0] === v) ? v : "3500"; };
   const interval = () => speed() === "stop" ? 0 : parseInt(speed(), 10);
-  const manual = () => reduced() || interval() === 0;          // 自動でめくらない(タップで次へ、長押しで詳細)
+  // 自動でめくらないのは「止める」を選んだときだけ(iPhoneの「視差効果を減らす」がオンでも、設定の速さで切り替える)
+  const manual = () => interval() === 0;                       // 止めているときは、タップで次へ、長押しで詳細
 
   injectCss();
   const btn = document.createElement("button");               // 右側の2段: 1段目=アイコン→降水確率→気温、2段目=日付
@@ -610,7 +612,7 @@ function mount(opts){
     if(!d || !d.weathers || !d.weathers.length) return null;
     return days(d, Date.now()).map(day => {
       const pv = (day.popsNow && day.popsNow[0]) ? parseFloat(day.popsNow[0].v) : day.pop;
-      return { icons: day.text ? iconsFromText(day.text, day.code) : "", pop: isFinite(pv) ? pv : null, max: day.max, min: day.min, label: dayLabel(day.key),
+      return { icons: day.text ? iconsFromText(day.text, day.code) : "", pop: isFinite(pv) ? pv : null, max: day.max, min: day.min, label: dayLabel(day.key), wd: wdClass(day.key),
         moon: day.moon, rise: day.rise, set: day.set };
     });
   }
@@ -647,8 +649,9 @@ function mount(opts){
     btn.querySelectorAll(".jw-r2").forEach((el, i) => {
       el.style.display = sunMode && i > 0 ? "none" : "";
       el.style.gridColumn = sunMode && i === 0 ? "1 / span 3" : "";
+      el.classList.remove("jw-sat", "jw-sun-day");                // 土日の色は、日付を出すときだけ付ける
       if(sunMode){ if(i === 0) el.innerHTML = '<span class="jw-half">日の出</span><span class="jw-half">日の入</span>'; }
-      else el.textContent = cs[i].label;
+      else { el.textContent = cs[i].label; if(cs[i].wd) el.classList.add(cs[i].wd); }
     });
     btn.querySelector(".jw-stale").hidden = !(Date.now() - Date.parse(d.fetchedAt) > 3 * 3600 * 1000);   // 3時間より古いときは、先頭に「--」
     const g = btn.querySelector(".jw-grid");
@@ -665,7 +668,7 @@ function mount(opts){
     clearInterval(timer);
     timer = null;
     const ms = interval();
-    if(ms > 0 && !reduced()){
+    if(ms > 0){                                                // 動きを減らす設定でも、切り替えは続ける(めくる動きだけ省く)
       timer = setInterval(() => { if(btn.hidden || btn.classList.contains("paused") || document.hidden) return; step(1); }, ms);   // 触れている間・見えていない間は止める
     }
   }
@@ -725,7 +728,7 @@ function mount(opts){
     const est = v => v != null ? `<span class="jw-est" style="color:${tempColor(v)}">約${esc(v)}℃</span>` : `<span class="jw-est">--</span>`;
     const popOf = day => (day.popsNow && day.popsNow[0] && day.popsNow[0].v !== "") ? esc(day.popsNow[0].v) + "%" : (day.pop != null ? esc(day.pop) + "%" : "--");
     const tr = (label, f) => `<tr><th>${label}</th>${ds.map(day => `<td>${f(day)}</td>`).join("")}</tr>`;
-    const table1 = `<table class="jw-tbl"><thead><tr><th></th>${ds.map(day => `<th>${esc(dayLabel(day.key))}</th>`).join("")}</tr></thead><tbody>` +
+    const table1 = `<table class="jw-tbl"><thead><tr><th></th>${ds.map(day => `<th class="${wdClass(day.key)}">${esc(dayLabel(day.key))}</th>`).join("")}</tr></thead><tbody>` +
       tr("天気", day => esc(day.text || "--")) + tr("最高(℃)", day => nn(day.max)) + tr("最低(℃)", day => nn(day.min)) + tr("降水確率", popOf) +
       tr("日の出", day => `${esc(hmText(day.rise))}${est(day.riseTemp)}`) +
       tr("日の入", day => `${esc(hmText(day.set))}${est(day.setTemp)}`) +

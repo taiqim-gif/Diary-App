@@ -117,11 +117,10 @@ const STOP_WORDS = new Set([
 // 36問の質問文(昔の日記では「- 質問文」の形で残っているので、数えない)
 const QUESTION_TEXTS = new Set(typeof QUESTIONS !== "undefined" ? QUESTIONS.map((q) => q.text) : []);
 
-function countWords(texts) {
-  const counts = {};
-  texts.forEach((t) => {
-    // 書いた中身だけを数える(項目名・質問文・天気などの記録は除く)
-    const body = t
+// 1日分の日記から、言葉の集まり(同じ言葉は1つ)を取り出す
+function dayWordSet(t) {
+  // 書いた中身だけを数える(項目名・質問文・天気などの記録は除く)
+  const body = t
       .split("\n")
       .filter((l) => !/^\s*(# |---|タグ:|date:|links:|tags:|condition:|sleep:|- 天気:|- 月齢:|- 体調:|- 睡眠:|- 行動:|体調:)/.test(l))
       .filter((l) => !l.includes("**Q:**") && !l.includes("**試すこと:**") && !l.includes("試すことの結果:**"))
@@ -133,18 +132,58 @@ function countWords(texts) {
       })
       .map((l) => l.replace(/\[タグ:[^\]]*\]/g, "").replace(/\{#[^}]*\}/g, ""))
       .join("\n");
-    const seen = new Set();
-    (body.match(/[一-龠々〆ヵヶ]{2,}|[ァ-ヴー]{2,}|[A-Za-z]{3,}/g) || []).forEach((w) => {
-      // 同じ日に何度出ても1と数える(何日に出たか)
-      if (STOP_WORDS.has(w) || /^ー+$/.test(w) || seen.has(w)) return;
-      counts[w] = (counts[w] || 0) + 1;
-      seen.add(w);
-    });
-  });
-  return Object.entries(counts)
+  // 同じ日に何度出ても1つ(何日に出たかを数えるため)
+  return new Set(
+    (body.match(/[一-龠々〆ヵヶ]{2,}|[ァ-ヴー]{2,}|[A-Za-z]{3,}/g) || []).filter((w) => !STOP_WORDS.has(w) && !/^ー+$/.test(w))
+  );
+}
+
+// 言葉ごとに、出た日数を数える { 言葉: 日数 }
+function wordDayCounts(texts) {
+  const counts = {};
+  texts.forEach((t) => dayWordSet(t).forEach((w) => (counts[w] = (counts[w] || 0) + 1)));
+  return counts;
+}
+
+function countWords(texts) {
+  return Object.entries(wordDayCounts(texts))
     .filter(([, n]) => n >= 2)
     .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
     .slice(0, 20);
+}
+
+// 「この週」の頻出言葉: この週に1日でも出た言葉を、全期間で出た日数が多い順に(口ぐせ)
+// 全期間で1日しか出ていない言葉は出さない。戻り値 [[言葉, この週の日数, 全期間の日数], ...]
+function weekHabitWords() {
+  const week = wordDayCounts(reviewDays.map((d) => d.text));
+  const all = wordDayCounts(parseDayBlocks(reviewDiaryText || "").blocks.map((b) => b.lines.join("\n")));
+  return Object.keys(week)
+    .map((w) => [w, week[w], all[w] || week[w]])
+    .filter(([, , a]) => a >= 2)
+    .sort((a, b) => b[2] - a[2] || b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
+    .slice(0, 20);
+}
+
+// 答え合わせとつなぐ: 試すことの点が高い日(4〜5)だけ・低い日(1〜2)だけに出た言葉
+// 同じ日に高い点と低い点の両方があるときは、どちらにも入れない
+function scoreSplitWords() {
+  const high = [];
+  const low = [];
+  reviewDays.forEach((d) => {
+    const words = d.trials.map((t) => doneWord((trialScoreIn(reviewDiaryText, d.date, t) || {}).score || ""));
+    const hasHigh = words.includes("できた");
+    const hasLow = words.includes("できなかった");
+    if (hasHigh && !hasLow) high.push(d.text);
+    if (hasLow && !hasHigh) low.push(d.text);
+  });
+  const h = wordDayCounts(high);
+  const l = wordDayCounts(low);
+  const only = (a, b) =>
+    Object.entries(a)
+      .filter(([w]) => !b[w])
+      .sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1))
+      .slice(0, 12);
+  return { highDays: high.length, lowDays: low.length, high: only(h, l), low: only(l, h) };
 }
 
 // ---------- 書きかけ(この端末だけ) ----------
@@ -207,6 +246,7 @@ async function openReviewTab(offset) {
     renderReviewDays();
     renderWords();
     renderTrials();
+    renderDiffWords();
     redrawPast("pastReview"); // 週を変えたら「これまで」も出し直す
     checkSavedReview();
     loadFeedbackList();
@@ -271,20 +311,23 @@ function renderWords() {
   const el = document.getElementById("rvWords");
   document.getElementById("rvWordWeekBtn").classList.toggle("on", reviewWordScope === "week");
   document.getElementById("rvWordAllBtn").classList.toggle("on", reviewWordScope === "all");
-  const texts =
+  // この週: 今週出た言葉を、全期間の日数順に。全期間: 2日以上出た言葉
+  const words =
     reviewWordScope === "week"
-      ? reviewDays.map((d) => d.text)
-      : parseDayBlocks((viewCache && viewCache.content) || "").blocks.map((b) => b.lines.join("\n"));
-  const words = countWords(texts);
+      ? weekHabitWords().map(([w, n, a]) => [w, `${w} 今週${n}日・全部${a}日`])
+      : countWords(parseDayBlocks((viewCache && viewCache.content) || "").blocks.map((b) => b.lines.join("\n")))
+          .map(([w, n]) => [w, `${w} ${n}日`]);
   el.innerHTML = "";
   if (!words.length) {
-    el.innerHTML = "<span class='snippet'>2日以上に出てくる言葉はまだありません</span>";
+    el.innerHTML = reviewWordScope === "week"
+      ? "<span class='snippet'>この週の言葉で、ほかの日にも出てくるものはまだありません</span>"
+      : "<span class='snippet'>2日以上に出てくる言葉はまだありません</span>";
     return;
   }
-  words.forEach(([w, n]) => {
+  words.forEach(([w, label]) => {
     const b = document.createElement("button");
     b.className = "tag-pill";
-    b.textContent = `${w} ${n}日`;
+    b.textContent = label;
     b.addEventListener("click", () => {
       const area = document.getElementById("rvRules");
       area.value = (area.value ? area.value.replace(/\n*$/, "\n") : "") + `・${w}: `;
@@ -293,6 +336,43 @@ function renderWords() {
     });
     el.appendChild(b);
   });
+}
+
+// 答え合わせの「気づいた違い」の上: 点が高い日だけ・低い日だけの言葉(押すと気づいた違いに入る)
+function renderDiffWords() {
+  const el = document.getElementById("rvDiffWords");
+  el.innerHTML = "";
+  const s = scoreSplitWords();
+  if (!s.highDays && !s.lowDays) {
+    el.innerHTML = "<span class='snippet'>点を付けた日がまだありません</span>";
+    return;
+  }
+  const row = (title, days, list, kind) => {
+    const box = document.createElement("div");
+    box.className = "rv-diff-row";
+    box.innerHTML = `<div class="snippet">${title}(${days}日)</div>`;
+    const wrap = document.createElement("div");
+    wrap.className = "word-list";
+    if (!days) wrap.innerHTML = "<span class='snippet'>この週にはありません</span>";
+    else if (!list.length) wrap.innerHTML = "<span class='snippet'>その日だけの言葉はありません</span>";
+    list.forEach(([w]) => {
+      const b = document.createElement("button");
+      b.className = "tag-pill " + kind;
+      b.textContent = w;
+      b.addEventListener("click", () => {
+        const area = document.getElementById("rvDiff");
+        const head = kind === "rv-hi" ? "高い日" : "低い日";
+        area.value = (area.value ? area.value.replace(/\n*$/, "\n") : "") + `・${head}に「${w}」: `;
+        area.focus();
+        saveReviewDraft();
+      });
+      wrap.appendChild(b);
+    });
+    box.appendChild(wrap);
+    el.appendChild(box);
+  };
+  row("点が高い日(4〜5)だけの言葉", s.highDays, s.high, "rv-hi");
+  row("点が低い日(1〜2)だけの言葉", s.lowDays, s.low, "rv-lo");
 }
 
 // 5. 試すことの答え合わせ(日記で付けた5段階の点を並べて見るだけ。ここでは書かない)
@@ -364,8 +444,16 @@ async function checkSavedReview() {
       reviewExistingSha = sha;
       info.textContent = "この週の振り返りは保存済みです(保存し直すと上書きします)";
       document.getElementById("rvSaveBtn").textContent = "振り返りを上書き保存";
-      document.getElementById("rvSavedReadBtn").style.display = "inline-block";
-      document.getElementById("rvSavedReadBtn").onclick = () => openDocModal(`${reviewWeek.key} の振り返り`, content);
+      const btn = document.getElementById("rvSavedReadBtn");
+      btn.style.display = "inline-block";
+      // 書きかけがなく、欄が全部空なら、保存した中身を欄に戻す(そのまま直して上書き保存できる)
+      const empty = REVIEW_FIELDS.every((id) => !document.getElementById(id).value.trim());
+      if (empty && !lsGet(reviewDraftKey())) fillReviewFields(content);
+      btn.onclick = () => {
+        if (!confirm("書きかけを消して、保存した中身に戻しますか？")) return;
+        lsRemove(reviewDraftKey());
+        fillReviewFields(content);
+      };
     } else {
       document.getElementById("rvSavedReadBtn").style.display = "none";
     }
@@ -374,11 +462,49 @@ async function checkSavedReview() {
   }
 }
 
+// 保存した振り返り(buildReviewMarkdown の形)を、欄ごとの文字に戻す
+function parseSavedReview(content) {
+  const sec = {}; // 見出しの番号 → その下の行
+  let cur = null;
+  content.split("\n").forEach((l) => {
+    const m = l.match(/^## (\d)\. /);
+    if (m) cur = sec[m[1]] = [];
+    else if (cur) cur.push(l);
+  });
+  const none = (t) => (t.trim() === "(なし)" ? "" : t.trim());
+  // 「- 見出し: 中身」と、その続きの行(先頭が空白2つ)
+  const item = (lines, label) => {
+    const i = (lines || []).findIndex((l) => l.startsWith(`- ${label}:`));
+    if (i < 0) return "";
+    const out = [lines[i].slice(label.length + 3).trim()];
+    for (let j = i + 1; j < lines.length && /^  /.test(lines[j]); j++) out.push(lines[j].slice(2));
+    return none(out.join("\n"));
+  };
+  const plain = (lines) => none((lines || []).join("\n"));
+  return {
+    rvEvent: plain(sec["1"]),
+    rvA: item(sec["2"], "具体的な経験・出来事"),
+    rvB: item(sec["2"], "そこから抽出した本質・法則"),
+    rvC: item(sec["2"], "他の分野への応用"),
+    rvD: item(sec["2"], "自分への教訓・躾け"),
+    rvDiff: item(sec["3"], "気づいた違い"),
+    rvRules: item(sec["4"], "自分ルールの候補"),
+    rvNextTrial: plain(sec["6"]),
+  };
+}
+
+function fillReviewFields(content) {
+  const v = parseSavedReview(content);
+  REVIEW_FIELDS.forEach((id) => (document.getElementById(id).value = v[id] || ""));
+  markPicked();
+  document.getElementById("rvStatus").textContent = "保存した中身を出しました(直したら[上書き保存])";
+}
+
 function buildReviewMarkdown() {
   const v = (id) => document.getElementById(id).value.trim();
   const line = (label, text) => `- ${label}: ${text ? text.replace(/\n/g, "\n  ") : "(なし)"}`;
-  const words = countWords(reviewDays.map((d) => d.text))
-    .map(([w, n]) => `${w}(${n}日)`)
+  const words = weekHabitWords()
+    .map(([w, n, a]) => `${w}(今週${n}日・全部${a}日)`)
     .join("、");
   const trials = trialList().map((t) => `- ${md(t.date)} ${t.text} → 結果: ${trialResultText(t.res)}`);
   const now = new Date();

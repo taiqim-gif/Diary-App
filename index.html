@@ -760,6 +760,11 @@
     font-size: 0.82rem;
     color: var(--text);
   }
+  /* 答え合わせ: 点が高い日だけ・低い日だけの言葉 */
+  .rv-diff-row { margin: 4px 0 8px; }
+  .rv-diff-row .word-list { margin-top: 4px; }
+  .tag-pill.rv-hi { border-color: #2f9e5b; }
+  .tag-pill.rv-lo { border-color: #d9342b; }
   .rv-trial { padding: 8px 0; border-top: 1px solid var(--border); font-size: 0.9rem; }
   .rv-trial:first-child { border-top: none; }
   .rv-trial-res { margin-top: 4px; }
@@ -1053,7 +1058,7 @@
       </div>
       <div id="rvWeekLabel" class="rv-week"></div>
       <p class="hint" id="rvSavedInfo" style="margin:6px 0 0;"></p>
-      <button class="reroll" id="rvSavedReadBtn" style="display:none; margin-top:6px;">保存した振り返りを読む</button>
+      <button class="reroll" id="rvSavedReadBtn" style="display:none; margin-top:6px;">保存した中身に戻す</button>
     </div>
 
     <div class="card">
@@ -1062,6 +1067,8 @@
       <div id="rvTrials"></div>
       <!-- 点が高い日と低い日で、睡眠・体調・天気の違いに気づいたら書く(前の「比べる」をここにまとめた) -->
       <label class="field-label rv-sub">気づいた違い <span class="snippet">点が高い日と低い日で何が違った？</span></label>
+      <!-- 点が高い日だけ・低い日だけの言葉(押すと下の欄に入る。中身は review.js renderDiffWords) -->
+      <div id="rvDiffWords"></div>
       <textarea id="rvDiff" placeholder="例: 点が高い日は前の夜7時間以上寝ていた"></textarea>
       <!-- この週より前の試すこと(参照用。中身は app.js mountPast) -->
       <details class="past-box" id="pastReview">
@@ -1320,13 +1327,13 @@
   </div>
 </div>
 
-<script src="questions.js?v=20261213a"></script>
-<script src="jma-weather.js?v=20261213a"></script>
-<script src="app.js?v=20261213a"></script>
-<script src="review.js?v=20261213a"></script>
-<script src="goal.js?v=20261213a"></script>
-<script src="analysis.js?v=20261213a"></script>
-<script src="next.js?v=20261213a"></script>
-<script src="sound.js?v=20261213a"></script>
+<script src="questions.js?v=20261213b"></script>
+<script src="jma-weather.js?v=20261213b"></script>
+<script src="app.js?v=20261213b"></script>
+<script src="review.js?v=20261213b"></script>
+<script src="goal.js?v=20261213b"></script>
+<script src="analysis.js?v=20261213b"></script>
+<script src="next.js?v=20261213b"></script>
+<script src="sound.js?v=20261213b"></script>
 </body>
 </html>

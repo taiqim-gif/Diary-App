@@ -183,6 +183,16 @@
     cursor: pointer;
     padding: 4px;
   }
+  /* APIが止まったときの知らせ */
+  .card.api-alert { background: #fdecea; border: 2px solid #c62828; color: #5f1111; }
+  .api-alert .aa-row { margin-bottom: 12px; }
+  .api-alert .aa-row:last-of-type { margin-bottom: 8px; }
+  .api-alert .aa-title { font-weight: 700; font-size: 1.05em; }
+  .api-alert .aa-who { font-size: 0.85em; opacity: 0.85; }
+  .api-alert .aa-detail { margin-top: 2px; }
+  .api-alert .aa-go { margin-top: 6px; background: #c62828; color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-size: 1em; }
+  .api-alert .aa-close { background: none; border: 1px solid #c62828; color: #5f1111; border-radius: 8px; padding: 4px 12px; }
+
   .card {
     background: var(--card);
     border-radius: var(--radius);
@@ -893,6 +903,9 @@
 </header>
 
 <div id="main-panel">
+  <!-- APIが止まったときの知らせ(PCが analysis/api_status.json に書く。中身は app.js の loadApiStatus) -->
+  <div class="card api-alert" id="apiAlert" style="display:none;" role="alert"></div>
+
   <!-- ありたい姿と、規格外さんの今日の行動方針(いつも上に出す) -->
   <!-- つながりの木: あり方 → 年 → 月 → 週 → 今日 を縦の線でつなぐ。開いているタブが決める段を色で示す(中身は goal.js) -->
   <div class="card being-card">
@@ -1329,7 +1342,7 @@
 
 <script src="questions.js?v=20261213c"></script>
 <script src="jma-weather.js?v=20261213c"></script>
-<script src="app.js?v=20261213c"></script>
+<script src="app.js?v=20261223a"></script>
 <script src="review.js?v=20261213c"></script>
 <script src="goal.js?v=20261213c"></script>
 <script src="analysis.js?v=20261213c"></script>

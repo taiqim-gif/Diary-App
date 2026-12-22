@@ -2046,6 +2046,73 @@ renderActButtons();
 mountWeather();
 showTab("diary");
 
+// ===== APIが止まったときの知らせ =====
+// PC(巡回・日記チェック・週の分析)が analysis/api_status.json に止まった理由を書く。
+// 1つでもあれば画面の上に赤い帯を出し、ボタンで Console のページを開く。
+// 「閉じる」を押すと、そのときの知らせは出さない(新しく止まったらまた出る)。
+const API_ALERT_KEY = "apiAlertClosed";
+
+async function loadApiStatus() {
+  const box = document.getElementById("apiAlert");
+  if (!box) return;
+  let data = {};
+  try {
+    const f = await githubGetFile(loadSettings(), "analysis/api_status.json");
+    data = f.content ? JSON.parse(f.content) : {};
+  } catch (e) {
+    return; // 読めないときは何も出さない
+  }
+  const items = Object.entries(data).filter(([, v]) => v && v.title);
+  const stamp = items.map(([k, v]) => k + v.at).sort().join("|");
+  let closed = "";
+  try {
+    closed = localStorage.getItem(API_ALERT_KEY) || "";
+  } catch (e) {
+    /* 保存できない端末でも出す */
+  }
+  if (!items.length || closed === stamp) {
+    box.style.display = "none";
+    return;
+  }
+  box.textContent = "";
+  for (const [who, v] of items) {
+    const row = document.createElement("div");
+    row.className = "aa-row";
+    const t = document.createElement("div");
+    t.className = "aa-title";
+    t.textContent = "⚠ " + who + "が停止中: " + v.title;
+    const w = document.createElement("div");
+    w.className = "aa-who";
+    const at = new Date(v.at);
+    w.textContent = isNaN(at) ? "" : `${at.getMonth() + 1}/${at.getDate()} ${at.getHours()}:${String(at.getMinutes()).padStart(2, "0")} から`;
+    const d = document.createElement("div");
+    d.className = "aa-detail";
+    d.textContent = v.detail || "";
+    row.append(t, w, d);
+    if (v.url && v.button) {
+      const go = document.createElement("button");
+      go.className = "aa-go";
+      go.textContent = v.button + " ›";
+      go.addEventListener("click", () => window.open(v.url, "_blank", "noopener"));
+      row.append(go);
+    }
+    box.append(row);
+  }
+  const close = document.createElement("button");
+  close.className = "aa-close";
+  close.textContent = "閉じる";
+  close.addEventListener("click", () => {
+    try {
+      localStorage.setItem(API_ALERT_KEY, stamp);
+    } catch (e) {
+      /* 保存できなくても今は閉じる */
+    }
+    box.style.display = "none";
+  });
+  box.append(close);
+  box.style.display = "";
+}
+
 initProfileSettings(); // 誕生年・振り返る曜日
 syncWeekEnd(); // 振り返る曜日を GitHub にも(まだ送っていなければ)
 
@@ -2053,6 +2120,7 @@ if (!hasSettings(loadSettings())) {
   openSettings();
 } else {
   initDiaryMode(hadDraft); // 書く／見返す のどちらで開くか決める
+  loadApiStatus(); // APIが止まっていたら、上に知らせを出す
   // 振り返りの週の計算(review.js)を読み込んでから出す
   window.addEventListener("load", loadTrialChecks);
 }
